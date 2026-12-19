@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>腕上七日 · Rewrite Wrist</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#29243d;--tone:#d8b5ff;--paper:#fffcf6;--soft:color-mix(in srgb,var(--tone) 38%,white)}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;color:var(--ink);
+  background:radial-gradient(#42304c14 1px,transparent 1.2px) center/15px 15px,var(--paper);
+  font:16px "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+main{display:grid;grid-template-columns:360px 438px;gap:36px;align-items:center;padding:40px 24px}
+button{font:inherit;font-weight:700;cursor:pointer;color:inherit;padding:0;border:1.6px solid var(--ink);background:#fff;transition:transform .15s}
+button:focus-visible{outline:3px solid #7957af;outline-offset:3px}
+button[aria-pressed=true]{background:var(--tone);box-shadow:0 3px var(--ink)}
+@media(hover:hover){button[aria-pressed=false]:hover{transform:translateY(-2px);background:var(--soft)}}
+button:not(#tap):active{transform:translateY(2px);box-shadow:none}
+.stage{display:grid;place-items:center;position:relative;height:526px;isolation:isolate}
+.stage:before{content:"";position:absolute;z-index:-2;width:100%;aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;
+  background:radial-gradient(#ffffff7a 2px,transparent 2.3px) center/21px 21px,var(--tone)}
+.orbit{width:115%;position:absolute;z-index:-1;overflow:visible}
+#face{position:relative;width:192px;height:490px;overflow:hidden;border-radius:96px;background:#0c0c19;
+  box-shadow:0 0 0 5px #15141d,0 0 0 6px #565462,0 0 0 8px #292839,0 0 0 9px #888795,0 0 0 11px #191723,0 16px 0 8px #30264020,0 20px 25px #30273030}
+#face img,#tap{display:block;position:absolute}
+#tap{left:0;top:106px;width:192px;height:280px;border:none;background:none}
+#tap:focus-visible{outline-offset:-6px}
+#tap img{inset:0}
+header{display:flex;align-items:center;gap:10px;font:bold 13px Arial,sans-serif;letter-spacing:2px}
+header:before{content:"";width:14px;height:14px;background:var(--tone);border:1.6px solid;border-radius:5px;transform:rotate(45deg)}
+header a{margin-left:auto;letter-spacing:0;font:600 13px "Microsoft YaHei",sans-serif;color:inherit;text-underline-offset:4px}
+#name{white-space:nowrap}h1{display:flex;align-items:baseline;gap:16px;font-size:36px;margin:16px 0;line-height:1.3}
+#latin{font:italic bold 19px Georgia,serif;color:#6e6174}
+nav{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:26px}
+nav button{font-size:14px;border-radius:20px;height:38px}
+#tray{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+#tray button{display:grid;grid-template-columns:auto 1fr;gap:3px 13px;align-items:center;text-align:left;padding:11px 14px;border-radius:17px;line-height:1.25}
+#tray svg{width:34px;height:34px;padding:6px;background:var(--soft);border-radius:50%;grid-row:span 2}
+#tray [aria-pressed=true] svg{background:white}
+#tray small{font-weight:400;font-size:12px;color:#514b5a}
+#note{margin:22px 0 0;line-height:1.65;font-size:14px;min-height:46px;color:#554d60}
+#count{font-weight:bold;color:var(--ink);margin-right:10px;background:linear-gradient(transparent 58%,var(--soft) 58%)}
+@media(max-width:900px) and (min-width:701px){
+  main{grid-template-columns:minmax(234px,330px) minmax(395px,438px);gap:28px;padding:32px 18px}
+  #tray button{padding:11px;column-gap:9px}
+}
+@media(max-width:700px){
+  main{width:min(100%,480px);padding:24px 14px;grid-template-columns:1fr 42%;gap:16px 10px;grid-template-areas:"head head" "name name" "nav nav" "face tray" "note note"}
+  section{display:contents}
+  header{grid-area:head;font-size:11px}
+  h1{grid-area:name;margin:0;font-size:28px}
+  nav{grid-area:nav;gap:4px;margin:0}
+  nav button{font-size:13px;height:36px}
+  .stage{grid-area:face;height:390px;overflow:clip;overflow-clip-margin:10px}
+  #face{position:absolute;transform:scale(.71)}
+  .orbit{width:105%}
+  #tray{grid-area:tray;grid-template-columns:1fr;gap:7px}
+  #tray button{padding:0 8px;height:43px;border-radius:14px;font-size:14px;column-gap:7px}
+  #tray small{display:none}
+  #tray svg{grid-row:auto;width:27px;height:27px;padding:4px}
+  #note{grid-area:note;font-size:13px;margin:0;min-height:44px}
+}
+@media(max-width:385px){h1{font-size:24px;gap:9px}#latin{font-size:15px}}
+@media(max-width:355px){#face{transform:scale(.66)}#tray button{padding:0 5px;font-size:13px;column-gap:4px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="stage">
+  <svg class="orbit" viewBox="0 0 420 460" aria-hidden="true" fill="var(--paper)" stroke="var(--ink)" stroke-width="2">
+    <ellipse cx="210" cy="230" rx="237" ry="57" transform="rotate(-31 210 230)" fill="none"/>
+    <path id="spark" d="M0 -24 Q3 -3 20 0 Q3 3 0 24 Q-3 3 -20 0 Q-3 -3 0 -24Z" transform="translate(62 104)" fill="var(--tone)"/>
+    <path d="M365 281 Q368 306 390 309 Q368 312 365 337 Q362 312 340 309 Q362 306 365 281Z"/>
+    <circle cx="28" cy="301" r="8"/><circle cx="367" cy="89" r="7" fill="var(--tone)"/>
+    <path d="M75 375v20m-10-10h20M340 59v18m-9-9h18" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+  <div id="face"><button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button></div>
+</div>
+<section>
+  <header>REWRITE WRIST <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face">下载表盘 ↓</a></header>
+  <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
+  <nav aria-label="选择星期"></nav>
+  <div id="tray" role="group" aria-label="模拟事件"></div>
+  <p id="note" aria-live="polite"><span id="count"></span><span id="tip"></span></p>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
+const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
+const asset=s=>'assets/'+s+'.png'
+let day=0,frame=0
+function layer(x,y,s){
+ const im=document.createElement('img');im.style.cssText='left:'+x+'px;top:'+y+'px;pointer-events:none';im.alt='';face.append(im);if(s)im.src=asset(s);return im
+}
+layer(0,0,'top');layer(0,386,'bottom')
+const label=layer(36,435)
+const digits=[26,57,104,135,45,65,107,127].map((x,i)=>layer(x,i<4?40:394))
+function clock(){const t=new Date(); t.setDate(t.getDate()+day-((t.getDay()+6)%7));const nums=[t.getHours(),t.getMinutes(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('')
+ digits.forEach((im,i)=>{const u=asset((i<4?'hours':'month')+nums[i]);if(im.getAttribute('src')!==u)im.src=u})}
+const badge=layer(10,350)
+const poses=[[4,7,6,2,1,5,3,1],[2,3,4,1,3,5,2,5],[1,2,3,4,5,6,7,8],[3,1,5,2,1,4,5,3],[2,4,1,5,3,3,5,4],[2,4,1,3,4,5,3,5],[2,3,5,1,3,4,5,4]]
+const events=[
+ ['轻点人物','打个招呼','切换星期，看看谁也在等你。'],
+ ['晃动手腕','两次明显晃动','亮屏时连续晃两下手腕，看看谁被吓了一跳。'],
+ ['走路','60 秒内增加 20 步','一分钟内走满 20 步，角色就会为你打气。'],
+ ['早晨见面','06:00–09:59','早上 6 点到 10 点，第一次亮屏时向你问好。'],
+ ['闹钟到点','按闹钟计划时间','到预定时间就回应，系统闹钟可能会遮住表盘。'],
+ ['心率较快','示例 120 次/分','最近一次读数达到 110 次/分时触发。'],
+ ['心率较慢','示例 50 次/分','最近一次读数不超过 55 次/分时触发。'],
+ ['元气值较低','示例 7 天累计 18','12:00 至 20:59，近 7 天元气值不到 30 时触发。']
+]
+const keys=['mon','tue','wed','thu','fri','sat','sun']
+const latin=['Kotarou Tennouji','Kotori Kanbe','Chihaya Ohtori','Akane Senri','Sizuru Nakatsu','Lucia Konohana','Kagari']
+const icons=[
+ 'M9 12V5a2 2 0 0 1 4 0v6l5 1a3 3 0 0 1 2 3l-1 6H9l-5-7q-1-3 2-2l3 3M5 8Q3 4 6 2M16 2q3 2 1 6',
+ 'M10 4l6 1q2 .4 1.6 2.4l-2.3 11q-.4 2-2.4 1.6l-6-1q-2-.4-1.6-2.4l2.3-11Q8 3.6 10 4M4 4L2 12m20 0-2 8M10 16l1 .2',
+ 'M12 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 12l2-4 5-1 3 5 4 1M12 7l-2 7 5 3 1 5M10 14l-2 5-5 2',
+ 'M2 17h20M7 17a5 5 0 0 1 10 0M12 3v5m-3-3 3-3 3 3M4 9l2 2m12 0 2-2M6 21h12',
+ 'M4 13a8 8 0 1 0 16 0 8 8 0 1 0-16 0M2 6l4-4m12 0 4 4M12 9v4l3 2M6 19l-2 3m14-3 2 3',
+ 'M3 11C-1 3 9 1 12 7c3-6 13-4 9 4M6 16l6 5 6-5M2 13h6l2-4 3 7 2-3h7',
+ 'M3 11C-1 3 9 1 12 7c3-6 13-4 9 4M6 16l6 5 6-5M2 13h8l2 3 2-3h8',
+ 'M3 6h14q2 0 2 2v8q0 2-2 2H3q-2 0-2-2V8q0-2 2-2M22 10v4M5 10v4'
+]
+let timer,selected=-1
+function show(i=-1){
+ clearTimeout(timer)
+ selected=i
+ const f=i<0?0:poses[day][i]
+ $('#portrait').src=asset('p'+(day+1)+'_'+f)
+ badge.hidden=i<0
+ badge.style.display=i<0?'none':'block'
+ if(i>=0){
+   badge.src=asset('e'+(day+1)+'_'+(i+1))
+   timer=setTimeout(()=>show(),5000)
+ }
+ $('#count').textContent=i<0?'互动预览':events[i][0]
+ $('#tip').textContent=i<0?'点人物打招呼，或选个事件再切换星期，对比大家的反应。':events[i][2]
+ Array.from(tray.children).forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
+}
+function select(d){
+ day=d
+ document.documentElement.style.setProperty('--tone',colors[d])
+ label.src=asset('label'+(d+1))
+ $('#name').textContent=names[d]
+ $('#latin').textContent=latin[d]
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===d))
+ clock()
+ show(selected)
+}
+events.forEach(([t,h],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'
+ b.append(t)
+ const hint=document.createElement('small')
+ hint.textContent=h
+ b.append(hint)
+ b.onclick=()=>show(i)
+ tray.append(b)
+})
+names.forEach((name,i)=>{
+ const b=document.createElement('button')
+ b.textContent='周'+days[i]
+ b.title=name
+ b.onclick=()=>{select(i);location.hash=keys[i]}
+ nav.append(b)
+})
+function fromHash(){
+ const i=keys.indexOf(location.hash.slice(1))
+ select(i<0?(new Date().getDay()+6)%7:i)
+}
+tap.onclick=()=>show(0)
+fromHash()
+window.addEventListener('hashchange',()=>{if(location.hash!=='#'+keys[day]) fromHash()})
+setInterval(clock,1000)
+</script>
+</body>
+</html>
