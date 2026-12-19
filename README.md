@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://eaglewzw.github.io/rewrite-wrist/"><strong>在线试玩</strong></a>　·　
+  <a href="https://www.bilibili.com/video/BV1ZwUJzpEKN/"><strong>B 站视频演示</strong></a>　·　
   <a href="https://www.bandbbs.cn/resources/9710/"><strong>米坛免费下载</strong></a>　·　
   <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face"><strong>GitHub 下载 .face</strong></a>
 </p>
