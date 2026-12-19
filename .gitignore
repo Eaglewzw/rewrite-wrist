@@ -1,0 +1,27 @@
+# Workstation-only files
+/.local/
+/本地资料/
+/backup/
+/宣传视频/
+/image/凤千早来源/宣传片高清/
+node_modules/
+*.apk
+*.exe
+*.mp4
+*.zip
+.env
+.env.*
+*.log
+*.tmp
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Recreated by reactions/build.ps1. Keep the installable watch face.
+/reactions/app/lua/*.rle
+/reactions/output/*
+!/reactions/output/RewriteReact.face
+/reactions/preview_default*.png
+/preview_default*.png

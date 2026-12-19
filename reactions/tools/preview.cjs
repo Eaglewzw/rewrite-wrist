@@ -1,0 +1,45 @@
+const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),cp=require('child_process')
+const folder=fs.mkdtempSync(path.join(require("os").tmpdir(),"dialogue-check-"))
+const lines=JSON.parse(fs.readFileSync('reactions/角色台词.json','utf8'))
+const xml=(w,h,s)=>'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'">'+s+'</svg>'
+const img=(file,x,y,w,h)=>'<image xlink:href="'+pathToFileURL(path.resolve('reactions/assets',file+'.png')).href+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>'
+const txt=(t,x,y,size,fill)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-family="Microsoft YaHei" font-weight="bold" font-size="'+size+'" fill="'+fill+'">'+t+'</text>'
+const write=(name,w,h,s)=>{const f=path.join(folder,path.basename(name)+'.svg');fs.writeFileSync(f,xml(w,h,s));cp.execFileSync('inkscape',[f,'--export-filename='+path.resolve('image',name+'.png')])}
+let sheet='<rect width="1416" height="526" fill="#161624"/>',faces='<rect width="1512" height="538" fill="#edf0f5"/>'
+const names=Object.keys(lines[0]).slice(1)
+const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
+const frames=Array.from(fs.readFileSync('reactions/app/lua/main.lua','utf8').split('local frames = {')[1].split('\n}')[0].matchAll(/{([\d,]+)}/g),m=>m[1].split(','))
+names.forEach((n,i)=>sheet+=txt(n,68,132+i*52,17,'#dbdcea'))
+for(let d=1;d<=7;d++){
+ const cx=226+181*(d-1),c=colors[d-1]
+ sheet+=txt('周'+'一二三四五六日'[d-1],cx,39,15,c)+txt(lines[d-1].角色,cx,74,20,'#fffaf6')
+ names.forEach((n,i)=>sheet+=img('e'+d+'_'+(i+1),cx-86,109+i*52,172,32))
+ const e=2, k=frames[d-1][e-1]
+ faces+='<g transform="translate('+(24+212*(d-1))+' 24)"><clipPath id="w'+d+'"><rect width="192" height="490" rx="96"/></clipPath><g clip-path="url(#w'+d+')">'+img('top',0,0,192,106)+img('bottom',0,386,192,104)+img('p'+d+'_'+k,0,106,192,280)+img('label'+d,36,435,120,30)+img('e'+d+'_'+e,10,350,172,32)
+ const digits='100812'+(13+d)
+ ;[26,57,104,135,45,65,107,127].forEach((x,i)=>faces+=img((i<4?'hours':'month')+digits[i],x,i<4?40:394,i<4?31:20,i<4?58:34))
+ faces+='</g></g>'
+}
+write('角色台词总览',1416,526,sheet)
+write('互动预览',1512,538,faces)
+let wed='<rect width="900" height="1160" fill="#edf0f5"/>'
+let portraits=''
+for(let i=0;i<8;i++){
+ const x=24+219*(i%4),y=24+573*Math.floor(i/4)
+ const e=i+1, k=frames[2][i]
+ wed+='<g transform="translate('+x+' '+y+')"><clipPath id="event'+e+'"><rect width="192" height="490" rx="96"/></clipPath><g clip-path="url(#event'+e+')">'+img('top',0,0,192,106)+img('bottom',0,386,192,104)+img('p3_'+k,0,106,192,280)+img('label3',36,435,120,30)+img('e3_'+e,10,350,172,32)
+ ;[26,57,104,135,45,65,107,127].forEach((a,j)=>wed+=img((j<4?'hours':'month')+'10081216'[j],a,j<4?40:394,j<4?31:20,j<4?58:34))
+ wed+='</g>'+txt(names[i],96,528,20,'#242235')+'</g>'
+ portraits+=img('../../image/独立表情/03_鳳 ちはや/0'+e,(i%4)*340+10,Math.floor(i/4)*406+8,320,390)
+}
+write('凤千早事件预览',900,1160,wed)
+write('03_鳳 ちはや_补绘',1360,812,portraits)
+const rows=JSON.parse(fs.readFileSync('image/独立表情/sprites.json','utf8'))
+let grid='<rect width="1396" height="1298" fill="#f0ede8"/>'
+for(const r of rows){
+ const x=24+(r.index-1)*170, y=12+(r.day-1)*182
+ const caption=r.file.includes('extra_')?'EXTRA':r.file.slice(0,2)+' / '+path.basename(r.file,'.png')
+ grid+='<rect x="'+x+'" y="'+y+'" width="158" height="171" rx="14" fill="white"/>'
+ grid+=img('../../image/独立表情/'+r.file.slice(0,-4),x+5,y+6,148,143)+txt(caption,x+79,y+165,13,'#39405c')
+}
+write('独立表情/表情总览',1396,1298,grid)

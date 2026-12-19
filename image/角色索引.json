@@ -1,0 +1,100 @@
+[
+  {
+    "weekday": "周一",
+    "index": 1,
+    "name": "天王寺瑚太朗",
+    "page": "https://kaginado.com/character/rewrite/#kotarou-tennouji",
+    "body": "01_天王寺瑚太朗.png",
+    "bodyURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124205/%E5%A4%A9%E7%8E%8B%E5%AF%BA%E7%91%9A%E5%A4%AA%E9%83%8E.png",
+    "expression": "01_天王寺瑚太朗_表情.png",
+    "expressionURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124203/%E5%A4%A9%E7%8E%8B%E5%AF%BA%E7%91%9A%E5%A4%AA%E9%83%8E-%E8%A1%A8%E6%83%85.png"
+  },
+  {
+    "weekday": "周二",
+    "index": 2,
+    "name": "神戸小鳥",
+    "page": "https://kaginado.com/character/rewrite/#kotori-kanbe",
+    "body": "02_神戸小鳥.png",
+    "bodyURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124213/%E7%A5%9E%E6%88%B8%E5%B0%8F%E9%B3%A5.png",
+    "expression": "02_神戸小鳥_表情.png",
+    "expressionURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124210/%E7%A5%9E%E6%88%B8%E5%B0%8F%E9%B3%A5-%E8%A1%A8%E6%83%85.png"
+  },
+  {
+    "weekday": "周三",
+    "index": 3,
+    "name": "鳳 ちはや",
+    "page": "https://kaginado.com/character/rewrite/#chihaya-ohtori",
+    "body": "03_鳳 ちはや.png",
+    "bodyURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124216/%E9%B3%B3-%E3%81%A1%E3%81%AF%E3%82%84.png",
+    "expression": "03_鳳 ちはや_补绘.png",
+    "expressionURL": null,
+    "expressionType": "走路和元气值较低采用第10集和第6集官方剧照的原尺寸透明裁切。其余六张沿用此前的 AI 补绘立绘。",
+    "stills": [
+      {
+        "episode": "03",
+        "file": "凤千早来源/第03集官方剧照.png",
+        "url": "https://kaginado.com/wordpress/wp-content/uploads/2021/10/22115021/8c22eaed2abf1975c51a5d3164035405.png"
+      },
+      {
+        "episode": "06",
+        "file": "凤千早来源/第06集官方剧照.png",
+        "url": "https://kaginado.com/wordpress/wp-content/uploads/2021/11/12131243/b27b6ef07bf0941eceb2559d2981fead.png"
+      },
+      {
+        "episode": "07",
+        "file": "凤千早来源/第07集官方剧照.png",
+        "url": "https://kaginado.com/wordpress/wp-content/uploads/2021/11/19102444/cca71d3d194519972f9ccef914b8dd2d.png"
+      },
+      {
+        "episode": "10",
+        "file": "凤千早来源/第10集官方剧照.png",
+        "url": "https://kaginado.com/wordpress/wp-content/uploads/2021/12/09172727/58a57db7e6d7e50f966e5906ee574702.png"
+      },
+      {
+        "episode": "19",
+        "file": "凤千早来源/第19集官方剧照.png",
+        "url": "https://kaginado.com/wordpress/wp-content/uploads/2022/05/20143511/e69a2886658fefec573711b293190d47.png"
+      }
+    ]
+  },
+  {
+    "weekday": "周四",
+    "index": 4,
+    "name": "千里朱音",
+    "page": "https://kaginado.com/character/rewrite/#akane-senri",
+    "body": "04_千里朱音.png",
+    "bodyURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124224/%E5%8D%83%E9%87%8C%E6%9C%B1%E9%9F%B3.png",
+    "expression": "04_千里朱音_表情.png",
+    "expressionURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124222/%E5%8D%83%E9%87%8C%E6%9C%B1%E9%9F%B3-%E8%A1%A8%E6%83%85.png"
+  },
+  {
+    "weekday": "周五",
+    "index": 5,
+    "name": "中津静流",
+    "page": "https://kaginado.com/character/rewrite/#sizuru-nakatsu",
+    "body": "05_中津静流.png",
+    "bodyURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124233/%E4%B8%AD%E6%B4%A5%E9%9D%99%E6%B5%81.png",
+    "expression": "05_中津静流_表情.png",
+    "expressionURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124230/%E4%B8%AD%E6%B4%A5%E9%9D%99%E6%B5%81-%E8%A1%A8%E6%83%85.png"
+  },
+  {
+    "weekday": "周六",
+    "index": 6,
+    "name": "此花ルチア",
+    "page": "https://kaginado.com/character/rewrite/#lucia-konohana",
+    "body": "06_此花ルチア.png",
+    "bodyURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124241/%E6%AD%A4%E8%8A%B1%E3%83%AB%E3%83%81%E3%82%A2.png",
+    "expression": "06_此花ルチア_表情.png",
+    "expressionURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124238/%E6%AD%A4%E8%8A%B1%E3%83%AB%E3%83%81%E3%82%A2-%E8%A1%A8%E6%83%85.png"
+  },
+  {
+    "weekday": "周日",
+    "index": 0,
+    "name": "篝",
+    "page": "https://kaginado.com/character/rewrite/#kagari",
+    "body": "07_篝.png",
+    "bodyURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124248/%E7%AF%9D.png",
+    "expression": "07_篝_表情.png",
+    "expressionURL": "https://kaginado.com/wordpress/wp-content/uploads/2021/09/24124245/%E7%AF%9D-%E8%A1%A8%E6%83%85.png"
+  }
+]

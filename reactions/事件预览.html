@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rewrite · 事件表盘</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f3ef;color:#272339;font:16px "Microsoft YaHei",system-ui,sans-serif}main{display:flex;gap:clamp(44px,7vw,100px);align-items:center;padding:44px 24px}section{max-width:395px}
+#face{position:relative;width:192px;height:490px;overflow:hidden;border-radius:96px;background:#0c0c19;box-shadow:0 0 0 7px #171620,0 0 0 10px #373441,0 14px 50px #30273047;flex-shrink:0}
+#face img,#tap{display:block;position:absolute}button{font:inherit;cursor:pointer;padding:0;border:none;color:inherit;background:none}button:focus-visible{outline:3px solid #7957af;outline-offset:3px}
+#tap{left:0;top:106px;width:192px;height:280px}#tap:focus-visible{outline-offset:-6px}#tap img{inset:0}#tap:disabled{cursor:default}
+header{color:#786e83;letter-spacing:2px;font-size:13px;font-weight:700}h1{margin:12px 0 2px;font-size:32px}p{color:#6c6474;line-height:1.75;margin:8px 0 18px;font-size:14px}nav{display:flex;gap:6px;padding:8px 0 14px;flex-wrap:wrap}nav button{border:1px solid #dcd5db;border-radius:15px;padding:8px 9px;background:white;font-size:14px}
+nav [aria-pressed=true],#tray [aria-pressed=true]{border-color:#28213b;background:var(--tone)}#tray{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}#tray button{border:2px solid transparent;border-radius:16px;background:#fff;padding:10px 6px;font-size:15px;font-weight:bold}#tray img{width:100%;height:83px;object-fit:contain;display:block}#count{font-weight:600;color:#434153}
+@media(max-width:620px){main{flex-direction:column;gap:23px;padding:28px 18px}section{text-align:center}nav{justify-content:center}h1{font-size:23px}header{display:none}p{margin:3px 0}nav button{padding:7px}}
+#tray small{font-size:12px;display:block;font-weight:400;margin-top:4px;color:#544e60}
+#tray button:hover{border-color:#bcb8bd}#tip{min-height:48px}#note{border-top:1px solid #dbd6d1;padding-top:13px;color:#807786;font-size:13px;margin:0}
+@media(max-width:700px){main{flex-direction:column;gap:22px}section{max-width:355px}#tray{gap:5px}#tray button{padding:7px}#tip{margin:6px 0}nav{justify-content:center}}
+</style>
+<main><div id="face"><button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button></div>
+<section><header>REWRITE　/　事件模拟</header><h1 id="name"></h1><p id="count" aria-live="polite"></p>
+<nav aria-label="选择星期"></nav><div id="tray"></div><p id="tip"></p><p id="note">这里模拟手环事件，不读取个人数据。心率和元气值只影响角色反应，数值为可调的演示参数。</p></section></main>
+<script>
+const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
+const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
+const asset=s=>'assets/'+s+'.png'
+let day=0,frame=0
+function layer(x,y,s){
+ const im=document.createElement('img');im.style.cssText='left:'+x+'px;top:'+y+'px;pointer-events:none';im.alt='';face.append(im);if(s)im.src=asset(s);return im
+}
+layer(0,0,'top');layer(0,386,'bottom')
+const label=layer(36,435)
+const digits=[26,57,104,135,45,65,107,127].map((x,i)=>layer(x,i<4?40:394))
+function clock(){const t=new Date(); t.setDate(t.getDate()+day-((t.getDay()+6)%7));const nums=[t.getHours(),t.getMinutes(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('')
+ digits.forEach((im,i)=>{const u=asset((i<4?'hours':'month')+nums[i]);if(im.getAttribute('src')!==u)im.src=u})}
+const badge=layer(10,350)
+const poses=[[4,7,6,2,1,5,3,1],[2,3,4,1,3,5,2,5],[1,2,3,4,5,6,7,8],[3,1,5,2,1,4,5,3],[2,4,1,5,3,3,5,4],[2,4,1,3,4,5,3,5],[2,3,5,1,3,4,5,4]]
+const events=[
+ ['轻点人物','打个招呼','再点人物也只会打招呼，不会翻到其他表情。'],
+ ['晃动手腕','两次明显晃动','仅在亮屏时尝试识别。不同固件和佩戴方式会影响灵敏度。'],
+ ['走路','60 秒内增加 20 步','根据步数增量送上鼓励，不需要打开运动模式。'],
+ ['早晨见面','06:00–09:59','在早晨时段第一次显示表盘时问好，不推断睡眠结束。'],
+ ['闹钟到点','下次闹钟的计划时间','按计划时间回应，不控制闹钟。系统闹钟界面可能会盖住表盘。'],
+ ['心率较快','示例 120 次/分','最近一次读数达到 110 次/分时触发。'],
+ ['心率较慢','示例 50 次/分','最近一次读数不超过 55 次/分时触发。'],
+ ['元气值较低','示例 7 天累计 18','12:00–20:59 读取到近 7 天元气值低于 30 时，每天鼓励一次。']
+]
+let timer, selected=-1
+function show(i=-1){
+ clearTimeout(timer)
+ selected=i
+ const f=i<0?0:poses[day][i]
+ $('#portrait').src=asset('p'+(day+1)+'_'+f)
+ badge.hidden=i<0; badge.style.display=i<0?'none':'block'
+ if(i>=0){badge.src=asset('e'+(day+1)+'_'+(i+1));timer=setTimeout(()=>show(),5000)}
+ $('#count').textContent='周'+days[day]+'　·　'+(i<0?'等待互动':events[i][0]+'　/　5 秒后恢复')
+ $('#tip').textContent=(i<0?'轻点人物或选择事件。台词出现时，切换星期可对比其他角色对同一事件的回应。':events[i][2])
+ Array.from(tray.children).forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
+}
+function select(d){
+ day=d;document.documentElement.style.setProperty('--tone',colors[d]);label.src=asset('label'+(d+1));$('#name').textContent=names[d]
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===d));clock();show(selected)
+}
+events.forEach(([t,h],i)=>{const b=document.createElement('button');b.textContent=t;const hint=document.createElement('small');hint.textContent=h;b.append(hint);b.onclick=()=>show(i);tray.append(b)})
+names.forEach((_,i)=>{const b=document.createElement('button');b.textContent='周'+days[i];b.onclick=()=>select(i);nav.append(b)})
+tap.onclick=()=>show(0)
+select(location.hash==="#wed"?2:0);setInterval(clock,1000)
+</script></html>

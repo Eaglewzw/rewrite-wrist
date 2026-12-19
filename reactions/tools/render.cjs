@@ -1,0 +1,68 @@
+// Run with node from the Miband9 project root. Inkscape renders the device assets.
+const fs=require("node:fs"),path=require("node:path"),{pathToFileURL}=require("node:url")
+const {execFileSync}=require("node:child_process")
+const promo=process.argv.includes('--promo')
+const input="image/独立表情", assets=promo?"宣传视频/制作/高清图层":"reactions/assets"
+if(promo)fs.mkdirSync(assets,{recursive:true})
+const rows=JSON.parse(fs.readFileSync(input+"/sprites.json","utf8"))
+const dir=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"rw-sprites-"))
+const write=(f,s)=>fs.writeFileSync(f,promo?s.replace(/width="(\d+)" height="(\d+)" viewBox/,(_,w,h)=>'width="'+w*4+'" height="'+h*4+'" viewBox'):s)
+const svg=(w,h,s)=>'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+s+'</svg>'
+
+const img=(f,x,y,w,h)=>'<image xlink:href="'+pathToFileURL(path.resolve(f)).href+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>'
+const star=(x,y,r,c)=>'<path transform="translate('+x+' '+y+') scale('+r+')" fill="'+c+'" d="M0 -1Q.1 -.1 .82 0Q.1 .1 0 1Q-.1 .1 -.82 0Q-.1 -.1 0 -1Z"/>'
+const gold='#ffda95', white='#fff7e8',ink='#0c0c19'
+
+const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
+// Clock, full-length portraits and weekday layers are source PNGs in assets.
+const people=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝']
+const events=['轻点人物','晃动手腕','走路','早晨见面','闹钟到点','心率较快','心率较慢','元气值较低']
+const lines=JSON.parse(fs.readFileSync('reactions/角色台词.json','utf8'))
+const matrix=people.map(name=>events.map(key=>lines.find(r=>r.角色===name)?.[key]))
+if(matrix.flat().some(s=>!s||[...s].length>7||/[<&>]/.test(s)) || new Set(matrix.flat()).size!==56)
+ throw Error('每个角色需要八句独立台词，每句一到七字。')
+const sprites=rows.filter(r=>!r.file.includes('extra_'))
+if(promo){
+ const full=JSON.parse(fs.readFileSync('image/角色索引.json','utf8'))
+ const bounds=[[199,163,615,1377],[104,208,885,1331],[199,215,669,1325],[201,271,665,1268],[77,283,914,1256],[204,184,704,1355],[130,280,849,1260]]
+ full.forEach(({body},i)=>{
+  const c=colors[i],[x,y,w,h]=bounds[i],k=Math.min(180/w,268/h)
+  const backdrop=`<defs><linearGradient id="glow" x2="0" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="#fff4dc"/></linearGradient>
+  <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.7" fill="white" opacity=".44"/><circle cx="13" cy="13" r="2.7" fill="white" opacity=".44"/></pattern></defs>
+  <rect width="192" height="280" fill="${ink}"/>
+  <path d="M11 77Q17 57 35 42M157 42Q175 57 181 77M11 209Q18 230 35 244M157 244Q175 230 181 209" fill="none" stroke="${c}" stroke-width="1.1"/>
+  <rect x="10" y="25" width="172" height="236" rx="86" fill="url(#glow)"/>
+  <rect x="10" y="25" width="172" height="236" rx="86" fill="url(#dots)"/>`
+  write(path.join(dir,'p'+(i+1)+'_0.svg'),svg(192,280,backdrop+star(26,23,10,c)+star(173,36,6,white)+star(18,239,5,white)+star(161,254,9,c)+img('image/'+body,96-(x+w/2)*k,140-(y+h/2)*k,1072*k,1540*k)))
+ })
+}
+for(const r of sprites){
+ const {day,index,width:w,height:h}=r, f=input+'/'+r.file,c=colors[day-1]
+ const native=day===3 && (index===3 || index===8)
+ const k=native?1:Math.min(176/w,211/h)
+ // The two low-resolution episode stills have separate, restored video assets.
+ // The watch continues to use the pixel-accurate original crops.
+ const hd='image/凤千早来源/宣传片高清/0'+index+'.png'
+ const source=promo && native && fs.existsSync(hd) ? hd : f
+ const artwork=native ? img(source,Math.round(96-w/2),237-h,w,h) : img(f,96-w*k/2,238-h*k,w*k,h*k)
+ const s=`<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.7" fill="#fff" opacity=".43"/><circle cx="13" cy="13" r="2.7" fill="#fff" opacity=".43"/></pattern>
+ <linearGradient id="light" x2="0" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="#fff4dd"/></linearGradient>
+ <clipPath id="portrait"><rect x="6" y="18" width="180" height="219" rx="72"/></clipPath></defs>
+ <rect width="192" height="280" fill="${ink}"/>
+ <g clip-path="url(#portrait)"><rect width="192" height="238" fill="url(#light)"/><rect width="192" height="238" fill="url(#dots)"/>
+ ${artwork}</g>
+ ${star(24,24,10,c)}${star(169,233,8,c)}${star(175,36,5,white)}${star(20,222,5,white)}`
+ write(path.join(dir,'p'+day+'_'+index+'.svg'),svg(192,280,s))
+}
+
+if(sprites.filter(r=>r.day===3).length!==8) throw Error('Missing Wednesday portraits')
+const tones=['#ffb4cb','#dcc2ff','#85e8bf','#ffdf8d','#ffbd8a','#ff9baf','#b6d5ff','#bce6a0']
+matrix.forEach((labels,d)=>labels.forEach((t,i)=>{
+ const c=tones[i], end=/[！？，。]$/.test(t), half=22+9*t.length-(end?3:0)
+ const s=`<rect x="${86-half}" y="1" width="${2*half}" height="30" rx="15" fill="${c}"/><text x="${end?90:86}" y="23" text-anchor="middle" font-size="18" font-family="Microsoft YaHei" font-weight="bold" fill="#251a32">${t}</text>${star(98-half,16,5,'#fffaf1')}${star(74+half,16,5,'#fffaf1')}`
+ write(path.join(dir,'e'+(d+1)+'_'+(i+1)+'.svg'),svg(172,32,s))
+}))
+const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg'))
+const commands=files.map(n=>'file-open:'+n+';export-filename:'+n.replace('.svg','.png')+';export-do;file-close').join('\n')
+execFileSync('inkscape',['--shell'],{cwd:dir,input:commands+'\nquit\n',timeout:120000,stdio:['pipe','ignore','inherit']})
+for(const f of files){const n=f.replace('.svg','.png');fs.copyFileSync(path.join(dir,n),assets+'/'+n)}
