@@ -4,7 +4,8 @@
 
 <p align="center">
   <a href="https://eaglewzw.github.io/rewrite-wrist/"><strong>在线试玩</strong></a>　·　
-  <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face"><strong>下载表盘 .face</strong></a>
+  <a href="https://www.bandbbs.cn/resources/9710/"><strong>米坛免费下载</strong></a>　·　
+  <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face"><strong>GitHub 下载 .face</strong></a>
 </p>
 
 [![点击进入互动预览，看看篝遇到闹钟、小鸟被轻点、静流元气不足时的反应](image/demo.gif)](https://eaglewzw.github.io/rewrite-wrist/)
