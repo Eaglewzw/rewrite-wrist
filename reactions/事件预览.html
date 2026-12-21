@@ -132,7 +132,7 @@ function show(i=-1){
  badge.style.display=i<0?'none':'block'
  if(i>=0){
    badge.src=asset('e'+(day+1)+'_'+(i+1))
-   timer=setTimeout(()=>show(),5000)
+   timer=setTimeout(()=>show(),10000)
  }
  $('#count').textContent=i<0?'互动预览':events[i][0]
  $('#tip').textContent=i<0?'点人物打招呼，或选个事件再切换星期，对比大家的反应。':events[i][2]

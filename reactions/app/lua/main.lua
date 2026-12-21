@@ -47,12 +47,14 @@ local function normal()
     badge:add_flag(lvgl.FLAG.HIDDEN)
     portrait:set {src = source("p"..day.."_0")}
 end
-local function react(event, seconds)
+local displaySeconds = 10
+local function react(event, cooldown)
     if not ready or not active then return false end
     local now = os.time()
-    if recent[event] and now - recent[event] < seconds then return false end
-    if now < untilTime and priority[current] >= priority[event] then return false end
-    recent[event], untilTime, current = now, now+5, event
+    if recent[event] and now - recent[event] < cooldown then return false end
+    -- A tap can refresh its own response once its five-second cooldown ends.
+    if now < untilTime and current ~= event and priority[current] >= priority[event] then return false end
+    recent[event], untilTime, current = now, now+displaySeconds, event
     portrait:set {src = source("p"..day.."_"..frames[day][event])}
     badge:set {src = source("e"..day.."_"..event)}
     badge:clear_flag(lvgl.FLAG.HIDDEN)

@@ -80,26 +80,46 @@ local function shake()
 end
 for d=1,7 do
  local function reaction(e) check(d,e,expected[d][e]) end
+ local function lastsTen(e)
+  reaction(e)
+  advance(5);reaction(e)
+  advance(4);reaction(e)
+  advance(1);check(d,0,0)
+ end
  now=now-now%86400+86400+((7-tonumber(os.date("%H",now-now%86400)))%24)*3600
  subscriptions.dateWeek(d%7)
  expect(96,450,"label"..d)
  check(d,0,0)
- advance(1);reaction(4);advance(6);check(d,0,0)
+ advance(1);lastsTen(4)
  tap(96,60,"short");tap(96,245,"swipe");check(d,0,0)
- tap(96,200,"short");reaction(1);advance(1);tap(96,200,"short");reaction(1)
- advance(5);check(d,0,0)
- shake();reaction(2);advance(6);check(d,0,0)
- subscriptions.healthStepCount(10);advance(10);subscriptions.healthStepCount(32);reaction(3)
- advance(6);subscriptions.healthHeartRate(0);check(d,0,0)
- subscriptions.healthHeartRate(125);reaction(6);advance(6)
+ tap(96,200,"short");lastsTen(1)
+ shake();lastsTen(2)
+ subscriptions.healthStepCount(10);advance(10);subscriptions.healthStepCount(32);lastsTen(3)
+ subscriptions.healthHeartRate(0);check(d,0,0)
+ subscriptions.healthHeartRate(125);lastsTen(6)
  subscriptions.healthHeartRate(130);check(d,0,0)
- subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(50);reaction(7);advance(6)
- subscriptions.AppAlarmHour(7);subscriptions.AppAlarmMinute(1);advance(20);reaction(5);advance(6)
+ subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(50);lastsTen(7)
+ subscriptions.AppAlarmHour(7);subscriptions.AppAlarmMinute(2);advance(60-now%60);lastsTen(5)
  advance(6*3600)
  subscriptions.healthMiscSevenDaysVitalityValue(50);advance(1);check(d,0,0)
- subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);reaction(8);advance(6);check(d,0,0)
+ subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);lastsTen(8)
+ -- A tap after 4 s is ignored, a tap after 5 s restarts the entire response.
+ tap(96,200,"short");advance(4);tap(96,200,"short");advance(6);check(d,0,0)
+ tap(96,200,"short");advance(5);tap(96,200,"short");lastsTen(1)
+ shake();lastsTen(2);advance(1);shake();check(d,0,0)
+ advance(1);shake();reaction(2)
+ tap(96,200,"short");reaction(1)
  ScreenStateChangedCB("ON","OFF");assert(not motion)
+ check(d,0,0)
  ScreenStateChangedCB("OFF","ON");assert(motion);check(d,0,0)
+ subscriptions.healthStepCount(100);advance(1);subscriptions.healthStepCount(120);lastsTen(3)
+ advance(30);subscriptions.healthStepCount(130);advance(49);subscriptions.healthStepCount(150);check(d,0,0)
+ advance(1);subscriptions.healthStepCount(170);lastsTen(3)
+ for _,pair in ipairs({{125,6},{50,7}}) do
+  subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(pair[1]);lastsTen(pair[2])
+  subscriptions.healthHeartRate(80);advance(289);subscriptions.healthHeartRate(pair[1]);check(d,0,0)
+  advance(1);subscriptions.healthHeartRate(pair[1]);lastsTen(pair[2])
+ end
 end
 for m = 0,1439 do
     local hh, mm = m//60, m%60
@@ -124,4 +144,4 @@ end
 local n = 0
 for _ in pairs(seen) do n=n+1 end
 assert(n==132,tostring(n))
-print("PASS: 56 character lines, reset, display on/off, invalid HR, 1440 times, 31 days and 132 images")
+print("PASS: 56 ten-second reactions, cooldowns, priority, display on/off, invalid HR, 1440 times, 31 days and 132 images")
