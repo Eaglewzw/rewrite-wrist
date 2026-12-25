@@ -2,7 +2,7 @@
 
 ## 先试一试
 
-**在线试玩**　[打开互动表盘](https://eaglewzw.github.io/rewrite-wrist/)，点击人物打招呼，或选择一个事件。
+**在线试玩**　[打开互动表盘](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.3.1)，可切换「日常互动」「一日作息」「状态提醒」三个分类，每类有 6 个事件。
 
 **离线预览**　[下载工程 ZIP](https://github.com/Eaglewzw/rewrite-wrist/archive/refs/heads/main.zip) 并解压，用浏览器打开 [reactions/事件预览.html](reactions/事件预览.html)。选一天，点人物或事件按钮。台词显示期间切换星期，可以对比其他人对同一件事的回应。预览使用模拟数据，图片依赖相邻的 `assets` 目录。
 
@@ -86,7 +86,7 @@ pwsh -File .\reactions\build.ps1 -Compiler 'D:\Programs\Mi Create\compiler\compi
 
 ## 更新在线预览
 
-网站从 `gh-pages` 分支根目录发布。更新时将 `reactions/事件预览.html` 复制为该分支的 `index.html`，同时同步 `reactions/assets/` 到 `assets/`，保留 `.nojekyll`。
+网站从 `gh-pages` 分支根目录发布。更新时将 `reactions/事件预览.html` 复制为该分支的 `index.html`，同时同步 `reactions/assets/` 到 `assets/`，保留 `.nojekyll`。发布前用本机 Edge、上述 Playwright 依赖和 FFmpeg 运行 `node reactions/tools/demo.cjs`，从当前页面重新录制 README 动图。版本变化时同步更新 README 和本指南里试玩链接及动图的 `?v=` 版本号。
 
 ## 许可与致谢
 
