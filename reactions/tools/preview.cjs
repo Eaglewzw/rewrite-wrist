@@ -1,20 +1,32 @@
 const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),cp=require('child_process')
 const folder=fs.mkdtempSync(path.join(require("os").tmpdir(),"dialogue-check-"))
+process.once('exit',()=>fs.rmSync(folder,{recursive:true,force:true,maxRetries:3}))
 const lines=JSON.parse(fs.readFileSync('reactions/角色台词.json','utf8'))
 const xml=(w,h,s)=>'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'">'+s+'</svg>'
 const img=(file,x,y,w,h)=>'<image xlink:href="'+pathToFileURL(path.resolve('reactions/assets',file+'.png')).href+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>'
 const txt=(t,x,y,size,fill)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-family="Microsoft YaHei" font-weight="bold" font-size="'+size+'" fill="'+fill+'">'+t+'</text>'
 const write=(name,w,h,s)=>{const f=path.join(folder,path.basename(name)+'.svg');fs.writeFileSync(f,xml(w,h,s));cp.execFileSync('inkscape',[f,'--export-filename='+path.resolve('image',name+'.png')])}
-const sheetHeight=110+52*(Object.keys(lines[0]).length-1)
+const sunday=JSON.parse(fs.readFileSync('image/独立表情/07_篝/事件/layout.json','utf8'))
+const extras=sunday.filter(r=>r.line)
+const sheetHeight=110+52*(Object.keys(lines[0]).length-1)+Math.ceil(extras.length/3)*60
 let sheet='<rect width="1416" height="'+sheetHeight+'" fill="#161624"/>',faces='<rect width="1512" height="538" fill="#edf0f5"/>'
 const names=Object.keys(lines[0]).slice(1)
 const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const frames=Array.from(fs.readFileSync('reactions/app/lua/main.lua','utf8').split('local frames = {')[1].split('\n}')[0].matchAll(/{([\d,]+)}/g),m=>m[1].split(','))
+const frameTable=fs.readFileSync('reactions/app/lua/main.lua','utf8').split('local frames = {')[1].split('\n}')[0]
+const frames=JSON.parse('['+frameTable.replaceAll('{','[').replaceAll('}',']')+']')
 const html=fs.readFileSync('reactions/事件预览.html','utf8')
 const poses=JSON.parse(html.match(/^const poses=(.*)$/m)[1])
 const eventNames=Array.from(html.split('const events=[')[1].split('\n]')[0].matchAll(/\['([^']+)'/g),m=>m[1])
-if(JSON.stringify(poses)!==JSON.stringify(frames.map(r=>r.map(Number)))||names.join()!==eventNames.join())
+if(JSON.stringify(poses)!==JSON.stringify(frames)||names.join()!==eventNames.join())
  throw Error('HTML 预览的表情或台词顺序与手环不一致')
+const sundayFrames=frames[6].flatMap((f,i)=>[f].flat().map(k=>[names[i],k]))
+const mapped=sundayFrames.filter(([,id])=>typeof id==='string')
+if(JSON.stringify(mapped)!==JSON.stringify(sunday.map(r=>[r.event,r.file.split('_')[0]])))
+ throw Error('篝的事件映射与审阅稿不一致')
+const alternatives=frames[6].flatMap((f,i)=>[f].flat().slice(1).map(id=>[names[i],id]))
+if(JSON.stringify(alternatives)!==JSON.stringify(extras.map(r=>[r.event,r.file.split('_')[0]])))
+ throw Error('每个事件的第一张图使用基础台词，其余每张都需要单独的 line')
+const sundayBadge=(e,id)=>'e7_'+e+([frames[6][e-1]].flat()[0]===id?'':'_'+id)
 names.forEach((n,i)=>sheet+=txt(n,68,132+i*52,17,'#dbdcea'))
 for(let d=1;d<=7;d++){
  const cx=226+181*(d-1),c=colors[d-1]
@@ -26,6 +38,12 @@ for(let d=1;d<=7;d++){
  ;[26,57,104,135,45,65,107,127].forEach((x,i)=>faces+=img((i<4?'hours':'month')+digits[i],x,i<4?40:394,i<4?31:20,i<4?58:34))
  faces+='</g></g>'
 }
+sheet+=txt('篝 · 其他动作',93,110+52*names.length+31,18,colors[6])
+extras.forEach(({event,file},i)=>{
+ const [id,action]=path.basename(file,'.png').split('_')
+ const x=298+(i%3)*405,y=110+52*names.length+Math.floor(i/3)*60
+ sheet+=txt(event+' · '+action,x,y+31,16,'#dbdcea')+img(sundayBadge(names.indexOf(event)+1,id),x+106,y+9,172,32)
+})
 write('角色台词总览',1416,sheetHeight,sheet)
 write('互动预览',1512,538,faces)
 let wed='<rect width="900" height="1160" fill="#edf0f5"/>'
@@ -39,6 +57,16 @@ for(let i=0;i<8;i++){
  portraits+=img('../../image/独立表情/03_鳳 ちはや/0'+e,(i%4)*340+10,Math.floor(i/4)*406+8,320,390)
 }
 write('凤千早事件预览',900,1160,wed)
+// Include the original poses as well as the approved additions.
+const sunHeight=24+340*Math.ceil(sundayFrames.length/6)
+let sun='<rect width="1320" height="'+sunHeight+'" fill="#f5f1fc"/>'
+sundayFrames.forEach(([event,id],i)=>{
+ const e=names.indexOf(event)+1
+ const x=24+216*(i%6),y=24+340*Math.floor(i/6)
+ sun+='<g transform="translate('+x+' '+y+')"><clipPath id="s'+i+'"><rect width="192" height="280" rx="30"/></clipPath><g clip-path="url(#s'+i+')">'+
+  img('p7_'+id,0,0,192,280)+img(sundayBadge(e,id),10,244,172,32)+'</g>'+txt(event,96,310,19,'#312341')+'</g>'
+})
+write('篝事件预览',1320,sunHeight,sun)
 write('03_鳳 ちはや_补绘',1360,812,portraits)
 const rows=JSON.parse(fs.readFileSync('image/独立表情/sprites.json','utf8'))
 let grid='<rect width="1396" height="1298" fill="#f0ede8"/>'

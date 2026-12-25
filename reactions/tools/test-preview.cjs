@@ -25,21 +25,43 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  }
  const list=await page.evaluate(()=>groups)
  assert.equal(new Set(list.flat()).size,18)
+ const captions=new Set()
  for(let d=0;d<7;d++){
   await choose(d)
   for(const [g,ids] of list.entries()){
    await group(g)
    for(const i of ids){
     await click(i);await ready()
-    const ok=await page.evaluate(([d,i])=>day===d&&selected===i&&$('#portrait').getAttribute('src')===asset('p'+(d+1)+'_'+poses[d][i])&&!badge.hidden&&badge.getAttribute('src')===asset('e'+(d+1)+'_'+(i+1))&&digits.slice(0,4).map(im=>im.src.slice(-5,-4)).join('')===(events[i][3]||[new Date().getHours(),new Date().getMinutes()]).map(n=>String(n).padStart(2,'0')).join(''),[d,i])
+    const ok=await page.evaluate(([d,i])=>day===d&&selected===i&&!badge.hidden&&digits.slice(0,4).map(im=>im.src.slice(-5,-4)).join('')===(events[i][3]||[new Date().getHours(),new Date().getMinutes()]).map(n=>String(n).padStart(2,'0')).join(''),[d,i])
     assert(ok,d+' '+i)
+    const pool=await page.evaluate(()=>[poses[day][selected]].flat().map(k=>asset('p'+(day+1)+'_'+k)))
+    const portrait=()=>page.locator('#portrait').getAttribute('src')
+    const first=await portrait()
+    assert(pool.includes(first))
+    const caption=()=>page.evaluate(()=>badge.getAttribute('src'))
+    const alternatives={A01:'e7_1_A01',A05:'e7_1_A05',A02:'e7_8_A02',A03:'e7_13_A03',S05:'e7_15_S05',D06:'e7_18_D06'}
+    for(let j=0;j<pool.length;j++){
+     if(j){await click(i);await ready()}
+     const src=await portrait()
+     assert.equal(src,pool[(pool.indexOf(first)+j)%pool.length])
+     const id=src.match(/^assets\/p7_(\w+)\.png$/)?.[1]
+     const name=alternatives[id] || 'e'+(d+1)+'_'+(i+1)
+     assert.equal(await caption(),'assets/'+name+'.png')
+     assert(!captions.has(name),'Repeated line: '+name)
+     captions.add(name)
+    }
+    const line=await caption()
+    const still=await portrait()
     await page.clock.fastForward(9999)
     await status(i)
+    assert.equal(await portrait(),still)
+    assert.equal(await caption(),line)
     await page.clock.fastForward(1)
     await status(-1)
    }
   }
  }
+ assert.equal(captions.size,132)
  await touch(1);await status(0);await touch(2);await status(13);await touch(2);await status(14)
  await page.clock.fastForward(4999);await touch(1);await status(14)
  await page.clock.fastForward(1);await touch(1);await status(0)
@@ -47,6 +69,6 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await page.clock.setSystemTime(new Date(2026,11,15,1,12,0))
  await touch(1);await status(12)
  assert.deepStrictEqual(errors,[])
- console.log('PASS: 126 preview cases, images, sample times, expiry, taps, midnight, 7 viewport widths')
+ console.log('PASS: 126 preview cases + 6 alternatives with captions, images, sample times, expiry, taps, midnight, 7 viewport widths')
  }finally{await browser.close()}
 })()

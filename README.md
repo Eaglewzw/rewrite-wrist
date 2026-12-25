@@ -21,4 +21,6 @@
   <a href="https://eaglewzw.github.io/rewrite-wrist/#sun">篝</a>
 </p>
 
+**v0.3.1**　[周日的篝](https://eaglewzw.github.io/rewrite-wrist/#sun)有 [24 种图文组合](image/篝事件预览.png)。重复点带「×2」或「×3」的事件按钮，就能看完不同回应。
+
 网页模拟互动，真机效果待验证。 [安装与构建](GUIDE.md) · [素材来源](CREDITS.md) · [代码许可 GPL-3.0](LICENSE)

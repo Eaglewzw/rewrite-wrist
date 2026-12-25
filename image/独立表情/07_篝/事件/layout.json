@@ -1,0 +1,20 @@
+[
+  {"event":"轻点人物","file":"A01_选书.png","line":"智人，选哪本？","transform":[-15,6,1.23]},
+  {"event":"轻点人物","file":"A05_翻开书本.png","line":"这一页有你","transform":[-14,3,1.1]},
+  {"event":"走路","file":"W03_戴头带快走.png","transform":[0,4,1.03]},
+  {"event":"早晨见面","file":"W10_晨读抬眼.png"},
+  {"event":"元气值较低","file":"W02_双手捧咖啡.png","transform":[1,6,1.1]},
+  {"event":"元气值较低","file":"A02_仰头喝咖啡.png","line":"咕嘟，元气加一","transform":[5,19,1.33]},
+  {"event":"午饭时间","file":"B08_张口吃东西.png"},
+  {"event":"午后小憩","file":"W07_捧罐待机.png"},
+  {"event":"放学回家","file":"W09_回头等你.png"},
+  {"event":"晚安","file":"B01_闭眼入睡.png"},
+  {"event":"深夜轻点","file":"P13_银白发色与原帧光板.png","box":[-19,-21,342,318]},
+  {"event":"深夜轻点","file":"A03_趴看屏幕.png","line":"再看一行就睡","transform":[44,-18,1.94]},
+  {"event":"连点三次","file":"R04_含羞垂眸.png","transform":[3,5,1.1]},
+  {"event":"连点五次","file":"R05_抿嘴抗议.png"},
+  {"event":"连点五次","file":"S05_叉腰反驳.png","line":"轮到篝点你了"},
+  {"event":"电量偏低","file":"A06_抱罐发呆.png","transform":[3,26,1.42]},
+  {"event":"万步达成","file":"R06_捧住地球.png"},
+  {"event":"万步达成","file":"D06_回眸托地球_半身.png","line":"陪篝绕地球吧","transform":[5,3,1.09]}
+]

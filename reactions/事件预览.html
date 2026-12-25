@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist v0.3</title>
+<title>腕上七日 · Rewrite Wrist v0.3.1</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#29243d;--tone:#d8b5ff;--paper:#fffcf6;--soft:color-mix(in srgb,var(--tone) 38%,white)}
@@ -43,6 +43,9 @@ nav button{font-size:14px;border-radius:20px;height:38px}
 #tray svg{width:34px;height:34px;padding:6px;background:var(--soft);border-radius:50%;grid-row:span 2}
 #tray [aria-pressed=true] svg{background:white}
 #tray small{font-weight:400;font-size:12px;color:#514b5a}
+#tray [data-variants]{position:relative}
+#tray [data-variants]::after{content:attr(data-variants);position:absolute;right:10px;top:10px;
+  font:bold 11px/18px Arial;color:#563c78;text-align:center;min-width:26px;border-radius:9px;background:var(--soft)}
 #note{margin:22px 0 0;line-height:1.65;font-size:14px;min-height:46px;color:#554d60}
 #count{font-weight:bold;color:var(--ink);margin-right:10px;background:linear-gradient(transparent 58%,var(--soft) 58%)}
 @media(max-width:900px) and (min-width:701px){
@@ -63,6 +66,7 @@ nav button{font-size:14px;border-radius:20px;height:38px}
   #tray{grid-area:tray;grid-template-columns:1fr;gap:10px}
   #tray button{padding:0 8px;height:51px;border-radius:14px;font-size:14px;column-gap:7px}
   #tray small{display:none}
+  #tray [data-variants]::after{top:1px;right:3px;min-width:21px;font-size:10px;line-height:14px}
   #tray svg{grid-row:auto;width:27px;height:27px;padding:4px}
   #note{grid-area:note;font-size:13px;margin:0;min-height:44px}
 }
@@ -84,7 +88,7 @@ nav button{font-size:14px;border-radius:20px;height:38px}
   <div id="face"><button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button></div>
 </div>
 <section>
-  <header>REWRITE WRIST · 0.3 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face" download>下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.3.1 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
   <div id="groups" role="group" aria-label="互动分类">
@@ -112,7 +116,7 @@ function clock(){const t=new Date(); t.setDate(t.getDate()+day-((t.getDay()+6)%7
  const nums=[t.getHours(),t.getMinutes(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('')
  digits.forEach((im,i)=>{const u=asset((i<4?'hours':'month')+nums[i]);if(im.getAttribute('src')!==u)im.src=u})}
 const badge=layer(10,350)
-const poses=[[4,7,6,2,1,5,3,1,6,5,3,2,1,4,7,5,2,6],[2,3,4,1,3,5,2,5,4,2,1,2,5,3,5,4,1,2],[1,2,3,4,5,6,7,8,8,7,3,4,1,6,2,5,7,4],[3,1,5,2,1,4,5,3,2,5,3,5,4,4,1,1,3,5],[2,4,1,5,3,3,5,4,1,5,1,5,4,4,2,5,1,3],[2,4,1,3,4,5,3,5,3,5,1,2,5,4,5,4,3,2],[2,3,5,1,3,4,5,4,5,4,2,1,3,2,3,4,1,5]]
+const poses=[[4,7,6,2,1,5,3,1,6,5,3,2,1,4,7,5,2,6],[2,3,4,1,3,5,2,5,4,2,1,2,5,3,5,4,1,2],[1,2,3,4,5,6,7,8,8,7,3,4,1,6,2,5,7,4],[3,1,5,2,1,4,5,3,2,5,3,5,4,4,1,1,3,5],[2,4,1,5,3,3,5,4,1,5,1,5,4,4,2,5,1,3],[2,4,1,3,4,5,3,5,3,5,1,2,5,4,5,4,3,2],[[2,"A01","A05"],3,"W03","W10",3,4,5,["W02","A02"],"B08","W07","W09","B01",["P13","A03"],"R04",["R05","S05"],"A06",1,["R06","D06"]]]
 const events=[
  ['轻点人物','打个招呼','切换星期，看看谁也在等你。'],
  ['晃动手腕','两次明显晃动','亮屏时连续晃两下手腕，看看谁被吓了一跳。'],
@@ -129,7 +133,7 @@ const events=[
  ['深夜轻点','00:00–05:59','午夜到早上六点，轻点人物才会收到这句悄悄话。',[2,8]],
  ['连点三次','试着点人物三下','在 3 秒内连点人物三下，看看谁先害羞了。'],
  ['连点五次','接着再点两下','在同一轮 3 秒内点满五下，从第五下重新计时。'],
- ['电量偏低','剩余电量 1–9%','亮屏时电量不足 10%，当天首次收到有效低电量读数时提醒。'],
+ ['电量偏低','剩余电量 1–19%','亮屏时电量低于 20%，表盘每天提醒一次。'],
  ['许愿时刻','11:11 限定','在 11:11 这一分钟看表，跟今天的角色许个愿。',[11,11]],
  ['万步达成','今天走了 10,000 步','当天步数首次达到一万步，收下一句专属祝贺。']
 ]
@@ -166,22 +170,34 @@ function category(n){
  })
 }
 function resetTaps(){clicks=0;start=-Infinity}
-function show(i=-1){
+function show(i=-1,browse=false){
  clearTimeout(timer)
+ const repeat=browse && selected===i
  selected=i
  if(i>=0&&!groups[group].includes(i))category(groups.findIndex(g=>g.includes(i)))
  clock()
- const f=i<0?0:poses[day][i]
- $('#portrait').src=asset('p'+(day+1)+'_'+f)
+ const pool=i<0?0:poses[day][i]
+ const choices=Array.isArray(pool)?pool:[pool]
+ const files=choices.map(f=>asset('p'+(day+1)+'_'+f))
+ const index=repeat ? (files.indexOf($('#portrait').getAttribute('src'))+1)%files.length : Math.floor(Math.random()*files.length)
+ $('#portrait').src=files[index]
  badge.hidden=i<0
  badge.style.display=i<0?'none':'block'
  if(i>=0){
-   badge.src=asset('e'+(day+1)+'_'+(i+1))
+   const frame=choices[index]
+   const suffix=index===0 ? '' : '_'+frame
+   badge.src=asset('e'+(day+1)+'_'+(i+1)+suffix)
    timer=setTimeout(()=>show(),10000)
  }
  $('#count').textContent=i<0?'互动预览':events[i][0]
  $('#tip').textContent=i<0?['试试在 3 秒内点人物三下或五下。选好事件后，切换星期可以对比大家的反应。','选择一个时段，表盘会模拟当时的时间。深夜问候只在轻点时出现。','选择一项模拟数据，看看角色会怎样回应。'][group]:events[i][2]
- Array.from(tray.children).forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
+ if(files.length>1) $('#tip').textContent+=' 再点同一按钮，换个动作听听她怎么说。'
+ Array.from(tray.children).forEach((b,k)=>{
+   b.setAttribute('aria-pressed',i===k)
+   const options=poses[day][k]
+   if(Array.isArray(options)) b.dataset.variants=(i===k?(index+1)+'/':'×')+options.length
+   else delete b.dataset.variants
+ })
 }
 function select(d){
  resetTaps()
@@ -201,7 +217,7 @@ events.forEach(([t,h],i)=>{
  const hint=document.createElement('small')
  hint.textContent=h
  b.append(hint)
- b.onclick=()=>{resetTaps();show(i)}
+ b.onclick=()=>{resetTaps();show(i,true)}
  tray.append(b)
 })
 names.forEach((name,i)=>{

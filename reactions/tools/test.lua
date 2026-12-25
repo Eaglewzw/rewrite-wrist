@@ -73,7 +73,10 @@ end
 local function check(d,ev,n)
  expect(96,200,"p"..d.."_"..n)
  assert(at(96,360).flags.hidden==(ev==0 or nil))
- if ev~=0 then expect(96,360,"e"..d.."_"..ev) end
+ if ev~=0 then
+  local suffix=(d==7 and ({A01="_A01",A05="_A05",A02="_A02",A03="_A03",S05="_S05",D06="_D06"})[n]) or ""
+  expect(96,360,"e"..d.."_"..ev..suffix)
+ end
 end
 local expected={
  {4,7,6,2,1,5,3,1,6,5,3,2,1,4,7,5,2,6},
@@ -82,8 +85,11 @@ local expected={
  {3,1,5,2,1,4,5,3,2,5,3,5,4,4,1,1,3,5},
  {2,4,1,5,3,3,5,4,1,5,1,5,4,4,2,5,1,3},
  {2,4,1,3,4,5,3,5,3,5,1,2,5,4,5,4,3,2},
- {2,3,5,1,3,4,5,4,5,4,2,1,3,2,3,4,1,5}
+ {2,3,"W03","W10",3,4,5,"W02","B08","W07","W09","B01","P13","R04","R05","A06",1,"R06"}
 }
+-- First run with the first choice, then force the other six Sunday poses.
+local random, choice = math.random, 1
+math.random=function(n) assert((n==2 or n==3) and choice<=n); return choice end
 local function shake()
  for _,n in ipairs({1,2.5,1,1,2.3,1}) do motion(nil,0,{{x=0,y=0,z=n}}) end
 end
@@ -174,11 +180,12 @@ for d=1,7 do
  ScreenStateChangedCB("OFF","ON");clicks(1);idle();advance(5)
  clicks(1);ten(1)
  subscriptions.systemStatusBattery(0);advance(1);idle()
- subscriptions.systemStatusBattery(10);advance(1);idle()
+ subscriptions.systemStatusBattery(20);advance(1);idle()
  subscriptions.systemStatusBattery(255);advance(1);idle()
- clicks(1);subscriptions.systemStatusBattery(9);advance(9);checkEvent(1)
+ clicks(1);subscriptions.systemStatusBattery(19);advance(9);checkEvent(1)
  advance(1);ten(16)
- subscriptions.systemStatusBattery(8);advance(1);idle()
+ subscriptions.systemStatusBattery(18);advance(1);idle()
+ subscriptions.systemStatusBattery(9);advance(1);idle()
  subscriptions.systemStatusBattery(80)
  for _,slot in ipairs({{11,11,17},{11,30,9},{14,0,10},{17,0,11},{21,0,12}}) do
   timeAt(d,slot[1],slot[2]);advance(-1);idle()
@@ -188,6 +195,23 @@ for d=1,7 do
  advance(1);ten(18);subscriptions.healthStepCount(10001);advance(1);idle()
  timeAt(d,23,59,59);clicks(2);checkEvent(1)
 end
+choice=2
+subscriptions.dateWeek(1)
+subscriptions.dateWeek(0)
+local function alternate(event,id)
+ check(7,event,id)
+ choice=1
+ advance(9);check(7,event,id)
+ advance(1);check(7,0,0)
+ choice=2
+end
+timeAt(7,2,0);clicks(1);alternate(13,"A03")
+timeAt(7,10,0);clicks(1);alternate(1,"A01")
+choice=3;clicks(1);alternate(1,"A05")
+clicks(5);alternate(15,"S05")
+subscriptions.healthStepCount(10000);advance(1);alternate(18,"D06")
+timeAt(7,13,0);subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);alternate(8,"A02")
+math.random=random
 -- Fresh Lua instances simulate relaunch without ever writing to the project.
 local realOpen,marker,writes,mode=io.open,nil,0,"ok"
 io.open=function(name,action)
@@ -262,5 +286,5 @@ for d = 1,31 do
 end
 local n = 0
 for _ in pairs(seen) do n=n+1 end
-assert(n==207,tostring(n))
-print("PASS: 126 reactions, 10s expiry, gestures, time windows, cooldowns, sleep, battery, 10k, simulated storage, 1440 times, 31 days, 207 images")
+assert(n==231,tostring(n))
+print("PASS: 126 reactions + 6 alternative captions, 10s expiry, gestures, time windows, cooldowns, sleep, battery, 10k, simulated storage, 1440 times, 31 days, 231 images")

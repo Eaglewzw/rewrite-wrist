@@ -6,6 +6,7 @@ const input="image/独立表情", assets=promo?"宣传视频/制作/高清图层
 if(promo)fs.mkdirSync(assets,{recursive:true})
 const rows=JSON.parse(fs.readFileSync(input+"/sprites.json","utf8"))
 const dir=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"rw-sprites-"))
+process.once('exit',()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}))
 const write=(f,s)=>fs.writeFileSync(f,promo?s.replace(/width="(\d+)" height="(\d+)" viewBox/,(_,w,h)=>'width="'+w*4+'" height="'+h*4+'" viewBox'):s)
 const svg=(w,h,s)=>'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+s+'</svg>'
 
@@ -24,6 +25,14 @@ if(lines.length!==7 || lines.some((r,i)=>r.角色!==people[i]||Object.keys(r).sl
    matrix.flat().some(s=>!s||[...s].length>7||/[<&>]/.test(s)) || new Set(matrix.flat()).size!==people.length*events.length)
  throw Error('请核对角色、事件顺序及台词，每句一到七字且不重复。')
 const sprites=rows.filter(r=>!r.file.includes('extra_'))
+// Sunday cutouts use the same bottom-centred 176 × 211 box as the review page.
+// Offsets are relative to the 180 × 219 window. P13 includes a wide light panel.
+const sunday='07_篝/事件/'
+for(const r of JSON.parse(fs.readFileSync(input+'/'+sunday+'layout.json','utf8'))){
+ const file=sunday+r.file
+ const png=fs.readFileSync(input+'/'+file)
+ sprites.push({...r,day:7,index:r.file.split('_')[0],file,width:png.readUInt32BE(16),height:png.readUInt32BE(20)})
+}
 if(promo){
  const full=JSON.parse(fs.readFileSync('image/角色索引.json','utf8'))
  const bounds=[[199,163,615,1377],[104,208,885,1331],[199,215,669,1325],[201,271,665,1268],[77,283,914,1256],[204,184,704,1355],[130,280,849,1260]]
@@ -41,12 +50,14 @@ if(promo){
 for(const r of sprites){
  const {day,index,width:w,height:h}=r, f=input+'/'+r.file,c=colors[day-1]
  const native=day===3 && (index===3 || index===8)
- const k=native?1:Math.min(176/w,211/h)
+ const [dx,dy,zoom]=r.transform||[0,0,1]
+ const k=Math.min(176/w,211/h)*zoom
  // The two low-resolution episode stills have separate, restored video assets.
  // The watch continues to use the pixel-accurate original crops.
  const hd='image/凤千早来源/宣传片高清/0'+index+'.png'
  const source=promo && native && fs.existsSync(hd) ? hd : f
- const artwork=native ? img(source,Math.round(96-w/2),237-h,w,h) : img(f,96-w*k/2,238-h*k,w*k,h*k)
+ const [x,y,width,height]=r.box||[90+dx-w*k/2,(r.event?219:220)+dy-h*k,w*k,h*k]
+ const artwork=native ? img(source,Math.round(96-w/2),237-h,w,h) : img(f,6+x,18+y,width,height)
  const s=`<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.7" fill="#fff" opacity=".43"/><circle cx="13" cy="13" r="2.7" fill="#fff" opacity=".43"/></pattern>
  <linearGradient id="light" x2="0" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="#fff4dd"/></linearGradient>
  <clipPath id="portrait"><rect x="6" y="18" width="180" height="219" rx="72"/></clipPath></defs>
@@ -66,6 +77,14 @@ function badge(file,t,c){
  write(path.join(dir,file+'.svg'),svg(172,32,s))
 }
 matrix.forEach((labels,d)=>labels.forEach((t,i)=>badge('e'+(d+1)+'_'+(i+1),t,tones[i])))
+const usedLines=new Set(matrix.flat())
+for(const {event,index,line} of sprites.filter(r=>r.line!==undefined)){
+ const i=events.indexOf(event)
+ if(i<0 || typeof line!=='string' || !line || [...line].length>7 || /[<&>]/.test(line) || usedLines.has(line))
+  throw Error('请核对篝的动作台词 '+index)
+ usedLines.add(line)
+ badge('e7_'+(i+1)+'_'+index,line,tones[i])
+}
 ;['写入已验证','本次已写入','读到旧标记','存储不可用','标记异常'].forEach((t,i)=>
  badge('probe'+(i+1),t,i<3?'#85e8bf':'#ffb4cb'))
 const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg'))

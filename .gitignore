@@ -4,6 +4,12 @@
 /backup/
 /宣传视频/
 /image/凤千早来源/宣传片高清/
+# Local collection and review tools. Approved artwork lives in image/独立表情/.
+/image/表情补图/
+/image/表情收集.cjs
+/image/表情收集.html
+/image/启动表情收集.cmd
+/image/篝_表情审阅/
 node_modules/
 *.apk
 *.exe
