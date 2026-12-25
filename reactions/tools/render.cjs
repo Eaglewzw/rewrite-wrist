@@ -16,11 +16,13 @@ const gold='#ffda95', white='#fff7e8',ink='#0c0c19'
 const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
 // Clock, full-length portraits and weekday layers are source PNGs in assets.
 const people=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝']
-const events=['轻点人物','晃动手腕','走路','早晨见面','闹钟到点','心率较快','心率较慢','元气值较低']
+const events=['轻点人物','晃动手腕','走路','早晨见面','闹钟到点','心率较快','心率较慢','元气值较低',
+  '午饭时间','午后小憩','放学回家','晚安','深夜轻点','连点三次','连点五次','电量偏低','许愿时刻','万步达成']
 const lines=JSON.parse(fs.readFileSync('reactions/角色台词.json','utf8'))
 const matrix=people.map(name=>events.map(key=>lines.find(r=>r.角色===name)?.[key]))
-if(matrix.flat().some(s=>!s||[...s].length>7||/[<&>]/.test(s)) || new Set(matrix.flat()).size!==56)
- throw Error('每个角色需要八句独立台词，每句一到七字。')
+if(lines.length!==7 || lines.some((r,i)=>r.角色!==people[i]||Object.keys(r).slice(1).join()!==events.join()) ||
+   matrix.flat().some(s=>!s||[...s].length>7||/[<&>]/.test(s)) || new Set(matrix.flat()).size!==people.length*events.length)
+ throw Error('请核对角色、事件顺序及台词，每句一到七字且不重复。')
 const sprites=rows.filter(r=>!r.file.includes('extra_'))
 if(promo){
  const full=JSON.parse(fs.readFileSync('image/角色索引.json','utf8'))
@@ -56,12 +58,16 @@ for(const r of sprites){
 }
 
 if(sprites.filter(r=>r.day===3).length!==8) throw Error('Missing Wednesday portraits')
-const tones=['#ffb4cb','#dcc2ff','#85e8bf','#ffdf8d','#ffbd8a','#ff9baf','#b6d5ff','#bce6a0']
-matrix.forEach((labels,d)=>labels.forEach((t,i)=>{
- const c=tones[i], end=/[！？，。]$/.test(t), half=22+9*t.length-(end?3:0)
+const tones=['#ffb4cb','#dcc2ff','#85e8bf','#ffdf8d','#ffbd8a','#ff9baf','#b6d5ff','#bce6a0',
+ '#ffcb90','#a9dffa','#ffb29d','#c5b6ff','#abbcff','#ffb4d3','#ff9988','#ffe181','#ffeaa2','#8ceccf']
+function badge(file,t,c){
+ const end=/[！？，。]$/.test(t), half=22+9*t.length-(end?3:0)
  const s=`<rect x="${86-half}" y="1" width="${2*half}" height="30" rx="15" fill="${c}"/><text x="${end?90:86}" y="23" text-anchor="middle" font-size="18" font-family="Microsoft YaHei" font-weight="bold" fill="#251a32">${t}</text>${star(98-half,16,5,'#fffaf1')}${star(74+half,16,5,'#fffaf1')}`
- write(path.join(dir,'e'+(d+1)+'_'+(i+1)+'.svg'),svg(172,32,s))
-}))
+ write(path.join(dir,file+'.svg'),svg(172,32,s))
+}
+matrix.forEach((labels,d)=>labels.forEach((t,i)=>badge('e'+(d+1)+'_'+(i+1),t,tones[i])))
+;['写入已验证','本次已写入','读到旧标记','存储不可用','标记异常'].forEach((t,i)=>
+ badge('probe'+(i+1),t,i<3?'#85e8bf':'#ffb4cb'))
 const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg'))
 const commands=files.map(n=>'file-open:'+n+';export-filename:'+n.replace('.svg','.png')+';export-do;file-close').join('\n')
 execFileSync('inkscape',['--shell'],{cwd:dir,input:commands+'\nquit\n',timeout:120000,stdio:['pipe','ignore','inherit']})

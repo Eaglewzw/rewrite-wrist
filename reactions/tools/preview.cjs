@@ -5,10 +5,16 @@ const xml=(w,h,s)=>'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://
 const img=(file,x,y,w,h)=>'<image xlink:href="'+pathToFileURL(path.resolve('reactions/assets',file+'.png')).href+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>'
 const txt=(t,x,y,size,fill)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-family="Microsoft YaHei" font-weight="bold" font-size="'+size+'" fill="'+fill+'">'+t+'</text>'
 const write=(name,w,h,s)=>{const f=path.join(folder,path.basename(name)+'.svg');fs.writeFileSync(f,xml(w,h,s));cp.execFileSync('inkscape',[f,'--export-filename='+path.resolve('image',name+'.png')])}
-let sheet='<rect width="1416" height="526" fill="#161624"/>',faces='<rect width="1512" height="538" fill="#edf0f5"/>'
+const sheetHeight=110+52*(Object.keys(lines[0]).length-1)
+let sheet='<rect width="1416" height="'+sheetHeight+'" fill="#161624"/>',faces='<rect width="1512" height="538" fill="#edf0f5"/>'
 const names=Object.keys(lines[0]).slice(1)
 const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
 const frames=Array.from(fs.readFileSync('reactions/app/lua/main.lua','utf8').split('local frames = {')[1].split('\n}')[0].matchAll(/{([\d,]+)}/g),m=>m[1].split(','))
+const html=fs.readFileSync('reactions/事件预览.html','utf8')
+const poses=JSON.parse(html.match(/^const poses=(.*)$/m)[1])
+const eventNames=Array.from(html.split('const events=[')[1].split('\n]')[0].matchAll(/\['([^']+)'/g),m=>m[1])
+if(JSON.stringify(poses)!==JSON.stringify(frames.map(r=>r.map(Number)))||names.join()!==eventNames.join())
+ throw Error('HTML 预览的表情或台词顺序与手环不一致')
 names.forEach((n,i)=>sheet+=txt(n,68,132+i*52,17,'#dbdcea'))
 for(let d=1;d<=7;d++){
  const cx=226+181*(d-1),c=colors[d-1]
@@ -20,7 +26,7 @@ for(let d=1;d<=7;d++){
  ;[26,57,104,135,45,65,107,127].forEach((x,i)=>faces+=img((i<4?'hours':'month')+digits[i],x,i<4?40:394,i<4?31:20,i<4?58:34))
  faces+='</g></g>'
 }
-write('角色台词总览',1416,526,sheet)
+write('角色台词总览',1416,sheetHeight,sheet)
 write('互动预览',1512,538,faces)
 let wed='<rect width="900" height="1160" fill="#edf0f5"/>'
 let portraits=''

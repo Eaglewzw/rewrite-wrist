@@ -42,7 +42,8 @@ package.preload.dataman = function()
         subscriptions[topic] = function(n) fn(widget, n * 256.0) end
     end}
 end
-local now=os.time{year=2026,month=12,day=14,hour=11,min=0,sec=0}
+local makeTime=os.time
+local now=makeTime{year=2026,month=12,day=14,hour=11,min=0,sec=0}
 os.time=function() return now end
 local motion
 package.preload.topic=function() return {subscribe=function(ch,_,fn)
@@ -74,7 +75,15 @@ local function check(d,ev,n)
  assert(at(96,360).flags.hidden==(ev==0 or nil))
  if ev~=0 then expect(96,360,"e"..d.."_"..ev) end
 end
-local expected={{4,7,6,2,1,5,3,1},{2,3,4,1,3,5,2,5},{1,2,3,4,5,6,7,8},{3,1,5,2,1,4,5,3},{2,4,1,5,3,3,5,4},{2,4,1,3,4,5,3,5},{2,3,5,1,3,4,5,4}}
+local expected={
+ {4,7,6,2,1,5,3,1,6,5,3,2,1,4,7,5,2,6},
+ {2,3,4,1,3,5,2,5,4,2,1,2,5,3,5,4,1,2},
+ {1,2,3,4,5,6,7,8,8,7,3,4,1,6,2,5,7,4},
+ {3,1,5,2,1,4,5,3,2,5,3,5,4,4,1,1,3,5},
+ {2,4,1,5,3,3,5,4,1,5,1,5,4,4,2,5,1,3},
+ {2,4,1,3,4,5,3,5,3,5,1,2,5,4,5,4,3,2},
+ {2,3,5,1,3,4,5,4,5,4,2,1,3,2,3,4,1,5}
+}
 local function shake()
  for _,n in ipairs({1,2.5,1,1,2.3,1}) do motion(nil,0,{{x=0,y=0,z=n}}) end
 end
@@ -121,6 +130,116 @@ for d=1,7 do
   advance(1);subscriptions.healthHeartRate(pair[1]);lastsTen(pair[2])
  end
 end
+local function clicks(n,y)
+ for _=1,n do tap(96,y or 200,"short") end
+end
+-- Optional host test. Run twice, in separate processes in a temporary
+-- directory. Only the probe uses this directory, never the build input.
+if arg[1]=="--probe" then
+ assert(arg[2]=="1" or arg[2]=="3")
+ SCRIPT_PATH="./"
+ items,subscriptions={},{}
+ dofile(base.."main.lua")
+ subscriptions.dateWeek(1)
+ clicks(5,22)
+ assert(at(96,360).src=="./probe"..arg[2]..".rle",at(96,360).src)
+ clicks(5,22)
+ assert(at(96,360).src=="./probe"..(arg[2]=="1" and "2" or "3")..".rle")
+ print("PASS: host persistence status "..arg[2])
+ return
+end
+local function timeAt(d,h,m,s)
+ now=makeTime{year=2026,month=12,day=13+d,hour=h,min=m,sec=s or 0}
+end
+for d=1,7 do
+ local function checkEvent(e) check(d,e,expected[d][e]) end
+ local function idle() check(d,0,0) end
+ local function ten(e)
+  checkEvent(e);advance(9);checkEvent(e);advance(1);idle()
+ end
+ timeAt(d,0,0)
+ subscriptions.dateWeek(d%7)
+ subscriptions.AppAlarmHour(20);subscriptions.AppAlarmMinute(5)
+ advance(1);idle();clicks(1);ten(13)
+ timeAt(d,5,59,59);advance(0);idle()
+ advance(1);ten(4)
+ -- Retry after waking must not repeat a completed greeting.
+ ScreenStateChangedCB("ON","OFF");ScreenStateChangedCB("OFF","ON");idle()
+ timeAt(d,10,0);clicks(3);ten(14)
+ clicks(2);advance(1);clicks(1);checkEvent(14)
+ advance(1);clicks(2);ten(15)
+ clicks(2);advance(3);clicks(3);checkEvent(1)
+ advance(2);clicks(1);ten(1)
+ clicks(2);ScreenStateChangedCB("ON","OFF");clicks(3);idle()
+ ScreenStateChangedCB("OFF","ON");clicks(1);idle();advance(5)
+ clicks(1);ten(1)
+ subscriptions.systemStatusBattery(0);advance(1);idle()
+ subscriptions.systemStatusBattery(10);advance(1);idle()
+ subscriptions.systemStatusBattery(255);advance(1);idle()
+ clicks(1);subscriptions.systemStatusBattery(9);advance(9);checkEvent(1)
+ advance(1);ten(16)
+ subscriptions.systemStatusBattery(8);advance(1);idle()
+ subscriptions.systemStatusBattery(80)
+ for _,slot in ipairs({{11,11,17},{11,30,9},{14,0,10},{17,0,11},{21,0,12}}) do
+  timeAt(d,slot[1],slot[2]);advance(-1);idle()
+  advance(1);ten(slot[3]);advance(1);idle()
+ end
+ subscriptions.healthStepCount(9980);advance(1);subscriptions.healthStepCount(10000)
+ advance(1);ten(18);subscriptions.healthStepCount(10001);advance(1);idle()
+ timeAt(d,23,59,59);clicks(2);checkEvent(1)
+end
+-- Fresh Lua instances simulate relaunch without ever writing to the project.
+local realOpen,marker,writes,mode=io.open,nil,0,"ok"
+io.open=function(name,action)
+ if name~=base.."rw_probe_v1.txt" then return realOpen(name,action) end
+ if mode=="error" then error("unavailable") end
+ if mode=="denied" then return nil,"permission denied",13 end
+ if action=="r" and not marker then return nil,"not found",2 end
+ assert(action=="r" or action=="a")
+ return {
+   read=function(_,n) return marker:sub(1,n) end,
+   write=function(self,data)
+    writes=writes+1
+    if mode=="full" then return nil end
+    marker=(marker or "")..data
+    return self
+   end,
+   close=function() return true end
+ }
+end
+local function reload()
+ items,subscriptions={},{}
+ timeAt(1,10,15)
+ dofile(base.."main.lua")
+ subscriptions.dateWeek(1)
+end
+local function probe(id)
+ clicks(5,22);expect(96,360,"probe"..id)
+ advance(9);assert(not at(96,360).flags.hidden);advance(1);check(1,0,0)
+end
+reload();clicks(4,22);advance(3);clicks(1,22);assert(writes==0)
+advance(3);probe(1);probe(2);assert(writes==1 and marker=="RW1")
+reload();probe(3);assert(writes==1)
+marker="bad";probe(5);assert(writes==1)
+marker=nil
+for _,failure in ipairs({"denied","error","full"}) do
+ mode=failure;reload();probe(4);clicks(1);check(1,1,4)
+end
+io.open=realOpen
+reload()
+local hostIO=io
+io=nil
+clicks(5,22)
+io=hostIO
+expect(96,360,"probe4")
+-- No delayed greeting after the end of a time window. A blocked greeting
+-- can still play during its window once the higher-priority reply finishes.
+for _,ending in ipairs({{10,0},{11,12},{13,0},{15,0},{19,0}}) do
+ reload();timeAt(1,ending[1],ending[2]);advance(0);check(1,0,0)
+end
+reload();timeAt(1,11,29,58);clicks(1);advance(2);check(1,1,4)
+advance(8);check(1,9,6)
+reload()
 for m = 0,1439 do
     local hh, mm = m//60, m%60
     subscriptions.timeHourHigh(hh//10)
@@ -143,5 +262,5 @@ for d = 1,31 do
 end
 local n = 0
 for _ in pairs(seen) do n=n+1 end
-assert(n==132,tostring(n))
-print("PASS: 56 ten-second reactions, cooldowns, priority, display on/off, invalid HR, 1440 times, 31 days and 132 images")
+assert(n==207,tostring(n))
+print("PASS: 126 reactions, 10s expiry, gestures, time windows, cooldowns, sleep, battery, 10k, simulated storage, 1440 times, 31 days, 207 images")

@@ -1,6 +1,6 @@
 <h1 align="center">Rewrite Wrist · 腕上七日</h1>
 
-<p align="center">小米手环 9 的《Rewrite》同人表盘，每天换一位角色陪你。</p>
+<p align="center">小米手环 9 的《Rewrite》同人表盘，每天换一位角色陪你。从早安到深夜，试试连点三下或五下。</p>
 
 <p align="center">
   <a href="https://eaglewzw.github.io/rewrite-wrist/"><strong>在线试玩</strong></a>　·　

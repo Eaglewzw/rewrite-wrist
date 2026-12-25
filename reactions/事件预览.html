@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist</title>
+<title>腕上七日 · Rewrite Wrist v0.3</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#29243d;--tone:#d8b5ff;--paper:#fffcf6;--soft:color-mix(in srgb,var(--tone) 38%,white)}
@@ -23,7 +23,7 @@ button:not(#tap):active{transform:translateY(2px);box-shadow:none}
 #face{position:relative;width:192px;height:490px;overflow:hidden;border-radius:96px;background:#0c0c19;
   box-shadow:0 0 0 5px #15141d,0 0 0 6px #565462,0 0 0 8px #292839,0 0 0 9px #888795,0 0 0 11px #191723,0 16px 0 8px #30264020,0 20px 25px #30273030}
 #face img,#tap{display:block;position:absolute}
-#tap{left:0;top:106px;width:192px;height:280px;border:none;background:none}
+#tap{left:0;top:106px;width:192px;height:280px;border:none;background:none;touch-action:manipulation;user-select:none}
 #tap:focus-visible{outline-offset:-6px}
 #tap img{inset:0}
 header{display:flex;align-items:center;gap:10px;font:bold 13px Arial,sans-serif;letter-spacing:2px}
@@ -31,8 +31,13 @@ header:before{content:"";width:14px;height:14px;background:var(--tone);border:1.
 header a{margin-left:auto;letter-spacing:0;font:600 13px "Microsoft YaHei",sans-serif;color:inherit;text-underline-offset:4px}
 #name{white-space:nowrap}h1{display:flex;align-items:baseline;gap:16px;font-size:36px;margin:16px 0;line-height:1.3}
 #latin{font:italic bold 19px Georgia,serif;color:#6e6174}
-nav{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:26px}
+nav{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:20px}
 nav button{font-size:14px;border-radius:20px;height:38px}
+#groups{display:flex;gap:5px;padding:4px;border-radius:15px;background:#3123410c;margin-bottom:14px}
+#groups button{flex:1;font-size:14px;height:34px;background:transparent;border:none;border-radius:12px;color:#71677a}
+#groups [aria-pressed=true]{background:var(--ink);color:white;box-shadow:none}
+#groups [aria-pressed=false]:hover{color:var(--ink)}
+#tray button[hidden]{display:none}
 #tray{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 #tray button{display:grid;grid-template-columns:auto 1fr;gap:3px 13px;align-items:center;text-align:left;padding:11px 14px;border-radius:17px;line-height:1.25}
 #tray svg{width:34px;height:34px;padding:6px;background:var(--soft);border-radius:50%;grid-row:span 2}
@@ -45,7 +50,8 @@ nav button{font-size:14px;border-radius:20px;height:38px}
   #tray button{padding:11px;column-gap:9px}
 }
 @media(max-width:700px){
-  main{width:min(100%,480px);padding:24px 14px;grid-template-columns:1fr 42%;gap:16px 10px;grid-template-areas:"head head" "name name" "nav nav" "face tray" "note note"}
+  main{width:min(100%,480px);padding:20px 14px;grid-template-columns:1fr 42%;gap:12px 10px;grid-template-areas:"head head" "name name" "nav nav" "groups groups" "face tray" "note note"}
+  #groups{grid-area:groups;margin:0}
   section{display:contents}
   header{grid-area:head;font-size:11px}
   h1{grid-area:name;margin:0;font-size:28px}
@@ -54,8 +60,8 @@ nav button{font-size:14px;border-radius:20px;height:38px}
   .stage{grid-area:face;height:390px;overflow:clip;overflow-clip-margin:10px}
   #face{position:absolute;transform:scale(.71)}
   .orbit{width:105%}
-  #tray{grid-area:tray;grid-template-columns:1fr;gap:7px}
-  #tray button{padding:0 8px;height:43px;border-radius:14px;font-size:14px;column-gap:7px}
+  #tray{grid-area:tray;grid-template-columns:1fr;gap:10px}
+  #tray button{padding:0 8px;height:51px;border-radius:14px;font-size:14px;column-gap:7px}
   #tray small{display:none}
   #tray svg{grid-row:auto;width:27px;height:27px;padding:4px}
   #note{grid-area:note;font-size:13px;margin:0;min-height:44px}
@@ -78,9 +84,12 @@ nav button{font-size:14px;border-radius:20px;height:38px}
   <div id="face"><button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button></div>
 </div>
 <section>
-  <header>REWRITE WRIST <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face">下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.3 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
+  <div id="groups" role="group" aria-label="互动分类">
+    <button>日常互动</button><button>一日作息</button><button>状态提醒</button>
+  </div>
   <div id="tray" role="group" aria-label="模拟事件"></div>
   <p id="note" aria-live="polite"><span id="count"></span><span id="tip"></span></p>
 </section>
@@ -89,26 +98,40 @@ nav button{font-size:14px;border-radius:20px;height:38px}
 const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
 const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
 const asset=s=>'assets/'+s+'.png'
-let day=0,frame=0
+if(location.protocol==='file:') $('header a').href='output/RewriteReact.face'
+let day=0
 function layer(x,y,s){
  const im=document.createElement('img');im.style.cssText='left:'+x+'px;top:'+y+'px;pointer-events:none';im.alt='';face.append(im);if(s)im.src=asset(s);return im
 }
 layer(0,0,'top');layer(0,386,'bottom')
 const label=layer(36,435)
 const digits=[26,57,104,135,45,65,107,127].map((x,i)=>layer(x,i<4?40:394))
-function clock(){const t=new Date(); t.setDate(t.getDate()+day-((t.getDay()+6)%7));const nums=[t.getHours(),t.getMinutes(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('')
+function clock(){const t=new Date(); t.setDate(t.getDate()+day-((t.getDay()+6)%7))
+ const sample=events[selected]?.[3]
+ if(sample)t.setHours(...sample)
+ const nums=[t.getHours(),t.getMinutes(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('')
  digits.forEach((im,i)=>{const u=asset((i<4?'hours':'month')+nums[i]);if(im.getAttribute('src')!==u)im.src=u})}
 const badge=layer(10,350)
-const poses=[[4,7,6,2,1,5,3,1],[2,3,4,1,3,5,2,5],[1,2,3,4,5,6,7,8],[3,1,5,2,1,4,5,3],[2,4,1,5,3,3,5,4],[2,4,1,3,4,5,3,5],[2,3,5,1,3,4,5,4]]
+const poses=[[4,7,6,2,1,5,3,1,6,5,3,2,1,4,7,5,2,6],[2,3,4,1,3,5,2,5,4,2,1,2,5,3,5,4,1,2],[1,2,3,4,5,6,7,8,8,7,3,4,1,6,2,5,7,4],[3,1,5,2,1,4,5,3,2,5,3,5,4,4,1,1,3,5],[2,4,1,5,3,3,5,4,1,5,1,5,4,4,2,5,1,3],[2,4,1,3,4,5,3,5,3,5,1,2,5,4,5,4,3,2],[2,3,5,1,3,4,5,4,5,4,2,1,3,2,3,4,1,5]]
 const events=[
  ['轻点人物','打个招呼','切换星期，看看谁也在等你。'],
  ['晃动手腕','两次明显晃动','亮屏时连续晃两下手腕，看看谁被吓了一跳。'],
  ['走路','60 秒内增加 20 步','一分钟内走满 20 步，角色就会为你打气。'],
- ['早晨见面','06:00–09:59','早上 6 点到 10 点，第一次亮屏时向你问好。'],
+ ['早晨见面','06:00–09:59','早上 6 点到 10 点，第一次亮屏时向你问好。',[8,12]],
  ['闹钟到点','按闹钟计划时间','到预定时间就回应，系统闹钟可能会遮住表盘。'],
  ['心率较快','示例 120 次/分','最近一次读数达到 110 次/分时触发。'],
  ['心率较慢','示例 50 次/分','最近一次读数不超过 55 次/分时触发。'],
- ['元气值较低','示例 7 天累计 18','12:00 至 20:59，近 7 天元气值不到 30 时触发。']
+ ['元气值较低','示例 7 天累计 18','12:00 至 20:59，近 7 天元气值不到 30 时触发。'],
+ ['午饭时间','11:30–12:59','午饭时间第一次看表，看看今天谁带了便当。',[12,15]],
+ ['午后小憩','14:00–14:59','下午两点到三点，找个树荫歇一会儿。',[14,20]],
+ ['放学回家','17:00–18:59','傍晚五点到七点，挑个人一起走回家。',[17,40]],
+ ['晚安','21:00–23:59','晚上九点到午夜，第一次看表会收到晚安问候。',[22,30]],
+ ['深夜轻点','00:00–05:59','午夜到早上六点，轻点人物才会收到这句悄悄话。',[2,8]],
+ ['连点三次','试着点人物三下','在 3 秒内连点人物三下，看看谁先害羞了。'],
+ ['连点五次','接着再点两下','在同一轮 3 秒内点满五下，从第五下重新计时。'],
+ ['电量偏低','剩余电量 1–9%','亮屏时电量不足 10%，当天首次收到有效低电量读数时提醒。'],
+ ['许愿时刻','11:11 限定','在 11:11 这一分钟看表，跟今天的角色许个愿。',[11,11]],
+ ['万步达成','今天走了 10,000 步','当天步数首次达到一万步，收下一句专属祝贺。']
 ]
 const keys=['mon','tue','wed','thu','fri','sat','sun']
 const latin=['Kotarou Tennouji','Kotori Kanbe','Chihaya Ohtori','Akane Senri','Sizuru Nakatsu','Lucia Konohana','Kagari']
@@ -120,12 +143,34 @@ const icons=[
  'M4 13a8 8 0 1 0 16 0 8 8 0 1 0-16 0M2 6l4-4m12 0 4 4M12 9v4l3 2M6 19l-2 3m14-3 2 3',
  'M3 11C-1 3 9 1 12 7c3-6 13-4 9 4M6 16l6 5 6-5M2 13h6l2-4 3 7 2-3h7',
  'M3 11C-1 3 9 1 12 7c3-6 13-4 9 4M6 16l6 5 6-5M2 13h8l2 3 2-3h8',
- 'M3 6h14q2 0 2 2v8q0 2-2 2H3q-2 0-2-2V8q0-2 2-2M22 10v4M5 10v4'
+ 'M12 21C-6 10 4 0 12 7C20 0 30 10 12 21M6 12h4l2-3 2 6 2-3h2',
+ 'M3 12h18a9 9 0 0 1-18 0M7 21h10M7 9c-4-3 3-3 0-6M12 9c-4-3 3-3 0-6M17 9c-4-3 3-3 0-6',
+ 'M4 8h8l-8 10h8m2-14h6l-6 7h6',
+ 'M3 11l9-8 9 8M5 10v11h5v-7h4v7h5V10',
+ 'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12M17 3v6m-3-3h6',
+ 'M13 3a9 9 0 1 0 8 11 8 8 0 0 1-8-11M3 3h5L3 8h5',
+ 'M5 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M14 11a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+ 'M6 13V6a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v6a7 7 0 0 1-13 3l-3-5q0-3 3.2 0',
+ 'M3 6h14q2 0 2 2v8q0 2-2 2H3q-2 0-2-2V8q0-2 2-2M22 10v4M5 10v4',
+ 'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
+ 'M7 3h10v6a5 5 0 1 1-10 0V3M7 5H2q0 7 5 7M17 5h5q0 7-5 7M12 15v6m-5 0h10'
 ]
-let timer,selected=-1
+const groups=[[0,1,2,13,14,17],[3,8,9,10,11,12],[4,5,6,7,15,16]]
+let timer,selected=-1,group=0,clicks=0,start=-Infinity
+function category(n){
+ group=n
+ Array.from($('#groups').children).forEach((b,k)=>b.setAttribute('aria-pressed',k===n))
+ Array.from(tray.children).forEach((b,k)=>{
+   b.hidden=!groups[n].includes(k)
+   b.style.order=groups[n].indexOf(k)
+ })
+}
+function resetTaps(){clicks=0;start=-Infinity}
 function show(i=-1){
  clearTimeout(timer)
  selected=i
+ if(i>=0&&!groups[group].includes(i))category(groups.findIndex(g=>g.includes(i)))
+ clock()
  const f=i<0?0:poses[day][i]
  $('#portrait').src=asset('p'+(day+1)+'_'+f)
  badge.hidden=i<0
@@ -135,10 +180,11 @@ function show(i=-1){
    timer=setTimeout(()=>show(),10000)
  }
  $('#count').textContent=i<0?'互动预览':events[i][0]
- $('#tip').textContent=i<0?'点人物打招呼，或选个事件再切换星期，对比大家的反应。':events[i][2]
+ $('#tip').textContent=i<0?['试试在 3 秒内点人物三下或五下。选好事件后，切换星期可以对比大家的反应。','选择一个时段，表盘会模拟当时的时间。深夜问候只在轻点时出现。','选择一项模拟数据，看看角色会怎样回应。'][group]:events[i][2]
  Array.from(tray.children).forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
 }
 function select(d){
+ resetTaps()
  day=d
  document.documentElement.style.setProperty('--tone',colors[d])
  label.src=asset('label'+(d+1))
@@ -155,7 +201,7 @@ events.forEach(([t,h],i)=>{
  const hint=document.createElement('small')
  hint.textContent=h
  b.append(hint)
- b.onclick=()=>show(i)
+ b.onclick=()=>{resetTaps();show(i)}
  tray.append(b)
 })
 names.forEach((name,i)=>{
@@ -169,7 +215,17 @@ function fromHash(){
  const i=keys.indexOf(location.hash.slice(1))
  select(i<0?(new Date().getDay()+6)%7:i)
 }
-tap.onclick=()=>show(0)
+Array.from($('#groups').children).forEach((b,i)=>b.onclick=()=>{resetTaps();category(i);show()})
+category(0)
+tap.onclick=()=>{
+ const now=Math.floor(Date.now()/1000)
+ if(now-start>=5||now<start){
+   start=now;clicks=1;show(new Date().getHours()<6?12:0)
+ }else if(now-start<3){
+   clicks++
+   if(clicks===3||clicks===5) show(clicks===3?13:14)
+ }
+}
 fromHash()
 window.addEventListener('hashchange',()=>{if(location.hash!=='#'+keys[day]) fromHash()})
 setInterval(clock,1000)
