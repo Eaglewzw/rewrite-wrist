@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist v0.5.0</title>
+<title>腕上七日 · Rewrite Wrist v0.5.1</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -141,7 +141,7 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
   </div>
 </div>
 <section>
-  <header>REWRITE WRIST · 0.5.0 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.0" download>下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.5.1 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.1" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
   <div id="tabs">
@@ -172,7 +172,7 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
 <script>
 const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
 const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.0')
+const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.1')
 if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)) $('header a').href='output/RewriteReact.face'
 let day=0
 function layer(x,y,s){
