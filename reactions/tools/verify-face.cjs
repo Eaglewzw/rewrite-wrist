@@ -43,9 +43,13 @@ function verify(face, dir) {
     if (!item || !item.data.equals(fs.readFileSync(path.join(dir, name))))
       throw Error('Missing or mismatched payload: ' + name)
   }
-  for (const name of ['top', 'bottom', 'label6', 'p6_0', 'p6_1', 'p7_0']) {
+  for (const name of ['top', 'bottom', 'label6', 'p6_0', 'p6_1', 'p7_0',
+      'p7_alarm', 'dot0', 'dot1', 'goal5', 'end1', 'end2', 'end3', 'end4', 's1_1', 's7_7',
+      's6_6', 's7_6', 's1_7']) {
     if (!entries.has('lua/' + name + '.rle')) throw Error('Missing resource: ' + name)
   }
+  const spring = [...entries.keys()].filter(name=>/^lua\/s\d_6.*\.rle$/.test(name))
+  if (spring.length !== 7) throw Error('Expected exactly one Lunar New Year card per weekday')
   return entries
 }
 

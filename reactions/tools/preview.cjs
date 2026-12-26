@@ -12,10 +12,18 @@ const sheetHeight=110+52*(Object.keys(lines[0]).length-1)+Math.ceil(extras.lengt
 let sheet='<rect width="1416" height="'+sheetHeight+'" fill="#161624"/>',faces='<rect width="1512" height="538" fill="#edf0f5"/>'
 const names=Object.keys(lines[0]).slice(1)
 const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const table=fs.readFileSync('reactions/app/lua/main.lua','utf8').match(/^local sundayFrames = (.*)$/m)[1]
+const lua=fs.readFileSync('reactions/app/lua/main.lua','utf8')
+const table=lua.match(/^local sundayFrames = (.*)$/m)[1]
 const sundayPoses=JSON.parse(table.replaceAll('{','[').replaceAll('}',']'))
+// The watch embeds the caption on Sunday too. The browser shares the original
+// p7_3 PNG across "shake" and "alarm", using a separate caption overlay.
+if(sundayPoses[4]!=='alarm')throw Error('缺少周日闹钟的独立手环资源')
+sundayPoses[4]=3
 const frames=lines.map((_,d)=>d===6?sundayPoses:names.map((_,i)=>i+1))
 const html=fs.readFileSync('reactions/事件预览.html','utf8')
+const holidays=lua.match(/^local newYear=\{(.+)\}$/m)[1]
+if(holidays!==html.match(/^const lunarDates=\[(.+)\]$/m)[1])
+ throw Error('春节日期在手环和预览中不一致')
 const poses=JSON.parse(html.match(/^const sundayFrames=(.*)$/m)[1])
 const eventNames=Array.from(html.split('const events=[')[1].split('\n]')[0].matchAll(/\['([^']+)'/g),m=>m[1])
 if(JSON.stringify(poses)!==JSON.stringify(sundayPoses)||names.join()!==eventNames.join())
@@ -28,6 +36,59 @@ const alternatives=frames[6].flatMap((f,i)=>[f].flat().slice(1).map(id=>[names[i
 if(JSON.stringify(alternatives)!==JSON.stringify(extras.map(r=>[r.event,r.file.split('_')[0]])))
  throw Error('每个事件的第一张图使用基础台词，其余每张都需要单独的 line')
 const sundayBadge=(e,id)=>'e7_'+e+([frames[6][e-1]].flat()[0]===id?'':'_'+id)
+const memories=n=>Array.from({length:7},(_,i)=>img(i<n?'dot1':'dot0',55+12*i,468,10,10)).join('')
+function dial(d,frame,score,id,monthDay='12'+(13+d)){
+ const digits='1008'+monthDay
+ let s=img('top',0,0,192,106)+img('bottom',0,386,192,104)+img(frame,0,106,192,280)+img('label'+d,36,435,120,30)+memories(score)
+ ;[26,57,104,135,45,65,107,127].forEach((x,i)=>s+=img((i<4?'hours':'month')+digits[i],x,i<4?40:394,i<4?31:20,i<4?58:34))
+ return '<clipPath id="dial'+id+'"><rect width="192" height="490" rx="96"/></clipPath><g clip-path="url(#dial'+id+')">'+s+'</g>'
+}
+// Refresh the installer's existing 122 x 310 thumbnail, including the seven dots.
+write('../reactions/images/preview',122,310,'<g transform="scale('+122/192+' '+310/490+')">'+dial(2,'p2_0',1,'thumb')+'</g>')
+const board=(w,h)=>'<rect width="'+w+'" height="'+h+'" fill="#f4f1fa"/>'
+let week=board(1512,538),rain=week,finale=board(904,584)
+for(let d=1;d<=7;d++){
+ const group='<g transform="translate('+(24+212*(d-1))+' 24)">'
+ week+=group+dial(d,'p'+d+'_0',d-1,d)+'</g>'
+ rain+=group+dial(d,'s'+d+'_1',d-1,d)+'</g>'
+}
+;[2,4,6,7].forEach((score,i)=>{
+ const title=['0–2 枚 · 空白页','3–5 枚 · 微笑','6 枚 · 书中星光','7 枚 · 最美好的回忆'][i]
+ finale+='<g transform="translate('+(26+220*i)+' 24)">'+dial(7,'end'+(i+1),score,i)+txt(title,96,532,18,'#312341')+'</g>'
+})
+write('一周预览',1512,538,week)
+write('雨天预览',1512,538,rain)
+write('周日结局',904,584,finale)
+// Real Lunar New Year examples: Saturday 2027-02-06 and Sunday 2034-02-19.
+let pair='<rect width="466" height="642" rx="28" fill="#fff3e5"/>'
+pair+=txt('春联与烟花',233,48,24,'#842d2b')
+;[6,7].forEach((d,i)=>{
+ const x=28+218*i
+ pair+='<g transform="translate('+x+' 73)">'+dial(d,'s'+d+'_6',d-1,'spring'+i,d===6?'0206':'0219')+
+  txt(d===6?'露西娅 · 贴春联':'篝 · 仰望烟花',96,536,18,'#7c3024')+'</g>'
+})
+write('春联与烟花',466,642,pair)
+// 2028-02-14 is a Monday.
+write('月下共舞',192,490,dial(1,'s1_7',0,'valentine','0214'))
+let spring='<rect width="904" height="762" rx="26" fill="#fff5e4"/>'
+spring+=txt('腕上七日  ·  新春拜年',452,52,27,'#842d2b')
+lines.forEach(({角色},i)=>{
+ const x=26+220*(i%4)+(i<4?0:110), y=i<4?80:418
+ spring+='<clipPath id="cny'+i+'"><rect x="'+x+'" y="'+y+'" width="192" height="280" rx="25"/></clipPath><g clip-path="url(#cny'+i+')">'+img('s'+(i+1)+'_6',x,y,192,280)+'</g>'
+ spring+=txt(角色,x+96,y+312,18,'#63282a')
+})
+write('春节预览',904,762,spring)
+let scenes=board(1512,2132)
+for(let d=1;d<=7;d++){
+ const x=24+212*(d-1)
+ scenes+=txt(lines[d-1].角色,x+96,47,20,'#312341')
+ for(let j=1;j<=7;j++){
+  const y=70+(j-1)*294
+  const id='season'+d+j
+  scenes+='<clipPath id="'+id+'"><rect x="'+x+'" y="'+y+'" width="192" height="280" rx="26"/></clipPath><g clip-path="url(#'+id+')">'+img('s'+d+'_'+j,x,y,192,280)+'</g>'
+ }
+}
+write('天气与节日',1512,2132,scenes)
 names.forEach((n,i)=>sheet+=txt(n,68,132+i*52,17,'#dbdcea'))
 for(let d=1;d<=7;d++){
  const cx=226+181*(d-1),c=colors[d-1]
@@ -37,7 +98,7 @@ for(let d=1;d<=7;d++){
  faces+='<g transform="translate('+(24+212*(d-1))+' 24)"><clipPath id="w'+d+'"><rect width="192" height="490" rx="96"/></clipPath><g clip-path="url(#w'+d+')">'+img('top',0,0,192,106)+img('bottom',0,386,192,104)+img('p'+d+'_'+k,0,106,192,280)+img('label'+d,36,435,120,30)+img('e'+d+'_'+e,10,350,172,32)
  const digits='100812'+(13+d)
  ;[26,57,104,135,45,65,107,127].forEach((x,i)=>faces+=img((i<4?'hours':'month')+digits[i],x,i<4?40:394,i<4?31:20,i<4?58:34))
- faces+='</g></g>'
+ faces+=memories(d-1)+'</g></g>'
 }
 sheet+=txt('篝 · 其他动作',93,110+52*names.length+31,18,colors[6])
 extras.forEach(({event,file},i)=>{
@@ -54,7 +115,7 @@ for(let i=0;i<8;i++){
  const e=i+1, k=frames[2][i]
  wed+='<g transform="translate('+x+' '+y+')"><clipPath id="event'+e+'"><rect width="192" height="490" rx="96"/></clipPath><g clip-path="url(#event'+e+')">'+img('top',0,0,192,106)+img('bottom',0,386,192,104)+img('p3_'+k,0,106,192,280)+img('label3',36,435,120,30)+img('e3_'+e,10,350,172,32)
  ;[26,57,104,135,45,65,107,127].forEach((a,j)=>wed+=img((j<4?'hours':'month')+'10081216'[j],a,j<4?40:394,j<4?31:20,j<4?58:34))
- wed+='</g>'+txt(names[i],96,528,20,'#242235')+'</g>'
+ wed+=memories(2)+'</g>'+txt(names[i],96,528,20,'#242235')+'</g>'
  portraits+=img('../../image/独立表情/03_鳳 ちはや/0'+e,(i%4)*340+10,Math.floor(i/4)*406+8,320,390)
 }
 write('凤千早事件预览',900,1160,wed)

@@ -2,6 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),{pathToFileURL}=require("node:url")
 const {execFileSync}=require("node:child_process")
 const promo=process.argv.includes('--promo')
+const memoriesOnly=process.argv.includes('--memories-only')
 const input="image/独立表情", assets=promo?"宣传视频/制作/高清图层":"reactions/assets"
 if(promo)fs.mkdirSync(assets,{recursive:true})
 const rows=JSON.parse(fs.readFileSync(input+"/sprites.json","utf8"))
@@ -112,7 +113,9 @@ for(const {event,index,line} of sprites.filter(r=>r.line!==undefined)){
 }
 ;['写入已验证','本次已写入','读到旧标记','存储不可用','标记异常'].forEach((t,i)=>
  badge('probe'+(i+1),t,i<3?'#85e8bf':'#ffb4cb'))
-const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg'))
+require('./memories.cjs')({svg,img,star,colors,ink,white,gold,input,sprites,usedLines,
+  output:(name,markup)=>write(path.join(dir,name+'.svg'),markup)})
+const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg')&&(!memoriesOnly||/^(goal|dot|end|s\d_)/.test(n)))
 const commands=files.map(n=>'file-open:'+n+';export-filename:'+n.replace('.svg','.png')+';export-do;file-close').join('\n')
 execFileSync('inkscape',['--shell'],{cwd:dir,input:commands+'\nquit\n',timeout:120000,stdio:['pipe','ignore','inherit']})
 for(const f of files){const n=f.replace('.svg','.png');fs.copyFileSync(path.join(dir,n),assets+'/'+n)}

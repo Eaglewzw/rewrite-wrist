@@ -9,7 +9,8 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  page.on("requestfailed",r=>errors.push(r.url()))
  await page.clock.install({time:new Date(2026,11,14,10,7,0)})
  await page.clock.pauseAt(new Date(2026,11,14,10,8,0))
- await page.goto(pathToFileURL(path.resolve('reactions/事件预览.html')).href+'#sun')
+ const url=pathToFileURL(path.resolve('reactions/事件预览.html')).href
+ await page.goto(url+'#sun')
  const ready=async()=>page.evaluate(()=>Promise.all(Array.from(document.images).filter(im=>im.src).map(im=>im.decode())))
  const choose=async d=>page.locator('nav button').nth(d).click()
  const group=async n=>page.locator('#groups button').nth(n).click()
@@ -79,7 +80,201 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await page.clock.fastForward(10000);await status(-1)
  await page.clock.setSystemTime(new Date(2026,11,15,1,12,0))
  await touch(1);await status(12)
+
+ // The week simulator is independent of direct event previews.
+ const press=async id=>page.locator('#'+id).click()
+ const portrait=()=>page.locator('#portrait').getAttribute('src')
+ const frame=async name=>{
+  await ready()
+  assert.equal(await portrait(),'assets/'+name+'.png')
+  assert(await page.evaluate(()=>badge.hidden&&$('#portrait').naturalWidth===192&&$('#portrait').naturalHeight===280))
+ }
+ const lights=async (saved,shown=saved)=>{
+  await ready()
+  const state=await page.evaluate(()=>({
+   saved:Array.from(nav.children).reduce((m,b,i)=>m+(b.hasAttribute('data-lit')?1<<i:0),0),
+   total:$('#total').textContent,
+   dots:dots.map(im=>[im.getAttribute('src'),im.naturalWidth,im.naturalHeight,im.offsetLeft,im.offsetTop])
+  }))
+  assert.equal(state.saved,saved)
+  assert.equal(state.total,saved.toString(2).replaceAll('0','').length+'/7')
+  assert.deepEqual(state.dots,Array.from({length:7},(_,i)=>['assets/dot'+(shown&(1<<i)?1:0)+'.png',10,10,55+12*i,468]))
+ }
+ await page.clock.setSystemTime(new Date(2026,11,15,10,8,0))
+ await page.goto(url+'?panel=week#fri')
+ assert(await page.locator('#week').isVisible())
+ assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周五')
+ await page.goto(url+'?v=0.5.0&panel=seasons#tue')
+ assert(await page.locator('#seasons').isVisible())
+ assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周二')
+ await page.goto(url+'#sun')
+ assert.equal(await page.locator('header a').getAttribute('href'),'output/RewriteReact.face')
+ assert.deepEqual(await page.locator('#groups button:visible').allTextContents(),['日常互动','一日作息','状态提醒'])
+ await lights(0)
+ await choose(6);await click(0);await page.clock.fastForward(10000)
+ await frame('p7_0');await lights(0)
+ await press('stamp');await frame('end1')
+ await page.clock.fastForward(10000);await frame('p7_0')
+ for(let d=0;d<6;d++){
+  await choose(d);await press('stamp');await ready()
+  assert.equal(await page.evaluate(()=>badge.getAttribute('src')),'assets/goal'+(d+1)+'.png')
+  assert(await page.evaluate(()=>!badge.hidden&&badge.naturalWidth===172&&badge.naturalHeight===32))
+  await page.clock.fastForward(10000);await frame('p'+(d+1)+'_0')
+ }
+ await lights(0)
+ await press('more')
+ for(let d=0;d<3;d++){
+  await choose(d);await press('goal');await press('goal')
+  await lights((1<<(d+1))-1)
+ }
+ await choose(3);await touch(1);await lights(15)
+ await choose(4);await press('stamp');await lights(15)
+ await page.clock.fastForward(3000);await press('stamp');await lights(15)
+ await page.clock.fastForward(2999);await press('stamp');await lights(31)
+ await choose(5);await press('goal');await lights(63)
+ await choose(6);await press('stamp');await frame('end3')
+ await touch(1);await status(0);await lights(127)
+ await page.clock.fastForward(1000);await touch(2);await status(13)
+ await page.clock.fastForward(9999);await status(13)
+ await page.clock.fastForward(1);await frame('end4')
+ await page.clock.fastForward(9999);await frame('end4')
+ await page.clock.fastForward(1);await frame('p7_0')
+ await touch(1);await page.clock.fastForward(10000);await frame('p7_0')
+ await press('stamp');await frame('end4')
+ await page.reload();await lights(127)
+ // The keyboard-accessible slider temporarily replaces the dots without overwriting the week.
+ await press('more');await choose(1)
+ for(const [n,ending] of [1,1,1,2,2,2,3,4].entries()){
+  await page.locator('#score').press(n?'ArrowRight':'Home')
+  await frame('end'+ending);await lights(127,(1<<n)-1)
+  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周日')
+ }
+ await page.locator('#score').press('Home')
+ await press('play');await frame('end1')
+ await page.clock.fastForward(10000);await frame('p7_0');await lights(127)
+ await page.reload();await lights(127)
+ await press('more');await press('reset');await lights(0)
+ await page.reload();await lights(0)
+
+ // Check the two secondary panels at phone, tablet and desktop sizes.
+ await choose(0);await press('more')
+ for(const tab of ['memories','occasions']){
+  await press(tab)
+  for(const width of [320,390,480,701,768,900,922,1024]){
+   await page.setViewportSize({width,height:width<600?720:620})
+   await ready()
+   assert(await page.evaluate(()=>{
+    const body=document.documentElement
+    return body.scrollWidth<=innerWidth&&body.scrollHeight<=innerHeight&&
+     Array.from(document.querySelectorAll('button,input')).filter(b=>b.offsetWidth).every(b=>{
+      const r=b.getBoundingClientRect()
+      return r.left>=0&&r.right<=innerWidth&&b.scrollWidth<=b.clientWidth
+     })
+   }),'overflow '+tab+' '+width)
+  }
+ }
+ assert.equal(await page.locator('#seasons button:visible').count(),7)
+ for(let d=0;d<7;d++){
+  await choose(d)
+  for(let i=0;i<7;i++){
+   await page.locator('#seasons button').nth(i).click()
+   const name='s'+(d+1)+'_'+(i+1)
+   if(i===5&&d>=5){
+    await frame(name)
+    await page.clock.fastForward(9999);await frame(name)
+    await page.locator('#seasons button').nth(i).click()
+    assert.equal(await page.locator('#count').textContent(),'春节')
+    assert((await page.locator('#tip').textContent()).includes(d===5?'春回千里绿，福到万家红':'烟花'))
+   }
+   await frame(name)
+   assert.equal(await page.locator('#seasons [aria-pressed=true]').count(),1)
+   if(i===3)assert.equal(await page.locator('#count').textContent(),d===6?'纪念日':'生日')
+   await page.clock.fastForward(9999);await frame(name)
+   await page.clock.fastForward(1);await frame('p'+(d+1)+'_0')
+  }
+ }
+ await press('more');await choose(0)
+ for(const n of [1,2,3,1]){
+  await press('key');await frame('s1_'+n)
+ }
+ await choose(1);await frame('s2_1')
+ await page.clock.fastForward(10000);await choose(6)
+ for(const n of [1,2,3,4]){
+  await press('key');await frame('s7_'+n)
+ }
+ await lights(0)
+ await press('memories')
+ await choose(3);await press('goal')
+ await choose(5);await press('goal');await lights(40)
+ await choose(6);await press('goal');await lights(104)
+ await page.clock.fastForward(3000);await press('key');await frame('s7_1')
+ await page.clock.fastForward(9999);await frame('s7_1')
+ await page.clock.fastForward(1);await frame('end2')
+ await page.reload();await lights(104)
+
+ // Local Monday midnight, including a single week spanning two calendar years.
+ await page.clock.setSystemTime(new Date(2026,11,20,23,59,59))
+ await page.clock.fastForward(1000);await lights(0)
+ await page.clock.setSystemTime(new Date(2026,11,28,8))
+ await choose(0);await press('more');await press('goal')
+ await page.clock.setSystemTime(new Date(2027,0,3,12))
+ await page.reload();await lights(1)
+ await page.clock.setSystemTime(new Date(2027,0,4,0))
+ await page.reload();await lights(0)
+ // Actual New Year dates on both weekend days. Every replay stays on the chosen card.
+ // The Sunday meet still queues the weekly finale.
+ for(const [y,dd,weekday] of [[2027,6,6],[2034,19,7]]){
+  // Use a new document for each date. A hash-only navigation retains JS state.
+  await page.goto(url+'?panel=seasons&scene=spring&case='+y+'#'+(weekday===6?'sat':'sun'))
+  const name='s'+weekday+'_6'
+  await frame(name)
+  await page.clock.setSystemTime(new Date(y,1,dd,10))
+  await page.clock.fastForward(10000)
+  assert.deepEqual(await page.evaluate(()=>[previewDate().getFullYear(),previewDate().getMonth(),previewDate().getDate()]),[y,1,dd])
+  for(const first of [true,false]){
+    await page.evaluate(s=>{Math.random=()=>s ? 0.95 : 0.05},first)
+    await touch(2);await frame(name)
+    await page.clock.fastForward(9999);await frame(name)
+    await page.clock.fastForward(1)
+    if(weekday===7&&first){await frame('end1');await page.clock.fastForward(10000)}
+    await frame('p'+weekday+'_0')
+  }
+ }
+ // A Valentine's Day on Monday plays the moonlit dance, including on replay.
+ await page.goto(url+'?panel=seasons&scene=valentine#mon')
+ await frame('s1_7')
+ assert.match(await page.locator('#tip').textContent(),/瑚太朗.*篝.*舞/)
+ await page.clock.setSystemTime(new Date(2028,1,14,10))
+ await page.clock.fastForward(10000)
+ await touch(2);await frame('s1_7')
+ await page.clock.fastForward(9999);await frame('s1_7')
+ await page.clock.fastForward(1);await frame('p1_0')
+ await page.goto(url+'#mon')
+ // The Valentine's Day double tap still allows triple and quintuple taps.
+ await page.clock.setSystemTime(new Date(2027,1,14,9))
+ await choose(5);await touch(2);await status(0)
+ await choose(6);await touch(2);await frame('s7_7');await lights(64)
+ await touch(1);await status(13);await touch(2);await status(14)
+ await page.locator('#more').press('Enter')
+ assert(await page.locator('#memories').evaluate(b=>document.activeElement===b))
+ await page.clock.fastForward(10000);await frame('end1')
+ await choose(0)
+ // Rejected data, corrupt JSON, write errors and blocked storage must all remain playable.
+ for(const value of ['{','128','-1','1.5','"2"']){
+  await page.evaluate(v=>localStorage.setItem(storageKey,v==='{'?v:JSON.stringify({week,mask:JSON.parse(v)})),value)
+  await page.reload();await lights(0)
+ }
+ await press('more');await press('goal');await lights(1)
+ await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota exceeded')}})
+ await choose(2);await press('goal');await lights(5)
+ assert.match(await page.locator('#saved').textContent(),/仅本页/)
+ await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('storage blocked')}}))
+ await page.reload();await lights(0)
+ await press('more');await press('goal');await lights(4)
+ assert.match(await page.locator('#saved').textContent(),/仅本页/)
+ await press('reset');await lights(0)
  assert.deepStrictEqual(errors,[])
  console.log('PASS: 126 preview cases + 6 alternatives with captions, images, sample times, expiry, taps, midnight, 7 viewport widths')
+ console.log('PASS: 7 memory tasks, 8 scores, 4 endings, 49 weather and holiday cards, fixed Lunar New Year scenes and gesture replay, 8 responsive widths, reset and storage fallback')
  }finally{await browser.close()}
 })()

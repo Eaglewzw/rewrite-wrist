@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist v0.4.1</title>
+<title>腕上七日 · Rewrite Wrist v0.5.0</title>
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 :root{--ink:#29243d;--tone:#d8b5ff;--paper:#fffcf6;--soft:color-mix(in srgb,var(--tone) 38%,white)}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;color:var(--ink);
   background:radial-gradient(#42304c14 1px,transparent 1.2px) center/15px 15px,var(--paper);
@@ -15,16 +16,21 @@ button{font:inherit;font-weight:700;cursor:pointer;color:inherit;padding:0;borde
 button:focus-visible{outline:3px solid #7957af;outline-offset:3px}
 button[aria-pressed=true]{background:var(--tone);box-shadow:0 3px var(--ink)}
 @media(hover:hover){button[aria-pressed=false]:hover{transform:translateY(-2px);background:var(--soft)}}
-button:not(#tap):active{transform:translateY(2px);box-shadow:none}
+button:not(#face button):active{transform:translateY(2px);box-shadow:none}
 .stage{display:grid;place-items:center;position:relative;height:526px;isolation:isolate}
 .stage:before{content:"";position:absolute;z-index:-2;width:100%;aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;
   background:radial-gradient(#ffffff7a 2px,transparent 2.3px) center/21px 21px,var(--tone)}
 .orbit{width:115%;position:absolute;z-index:-1;overflow:visible}
 #face{position:relative;width:192px;height:490px;overflow:hidden;border-radius:96px;background:#0c0c19;
   box-shadow:0 0 0 5px #15141d,0 0 0 6px #565462,0 0 0 8px #292839,0 0 0 9px #888795,0 0 0 11px #191723,0 16px 0 8px #30264020,0 20px 25px #30273030}
-#face img,#tap{display:block;position:absolute}
-#tap{left:0;top:106px;width:192px;height:280px;border:none;background:none;touch-action:manipulation;user-select:none}
-#tap:focus-visible{outline-offset:-6px}
+#face img,#face button{display:block;position:absolute}
+#face button{border:none;background:none;touch-action:manipulation;user-select:none}
+#face button:focus-visible{outline-offset:-5px;outline-color:var(--tone)}
+#key,#stamp{z-index:1}
+#tap:focus-visible:after{content:"";position:absolute;inset:1px;outline:3px solid var(--tone);outline-offset:-3px}
+#key{left:52px;top:0;width:88px;height:46px;border-radius:32px}
+#stamp{left:36px;top:429px;width:120px;height:56px;border-radius:22px}
+#tap{left:0;top:106px;width:192px;height:280px}
 #tap img{inset:0}
 header{display:flex;align-items:center;gap:10px;font:bold 13px Arial,sans-serif;letter-spacing:2px}
 header:before{content:"";width:14px;height:14px;background:var(--tone);border:1.6px solid;border-radius:5px;transform:rotate(45deg)}
@@ -33,19 +39,46 @@ header a{margin-left:auto;letter-spacing:0;font:600 13px "Microsoft YaHei",sans-
 #latin{font:italic bold 19px Georgia,serif;color:#6e6174}
 nav{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:20px}
 nav button{font-size:14px;border-radius:20px;height:38px}
-#groups{display:flex;gap:5px;padding:4px;border-radius:15px;background:#3123410c;margin-bottom:14px}
-#groups button{flex:1;font-size:14px;height:34px;background:transparent;border:none;border-radius:12px;color:#71677a}
-#groups [aria-pressed=true]{background:var(--ink);color:white;box-shadow:none}
-#groups [aria-pressed=false]:hover{color:var(--ink)}
-#tray button[hidden]{display:none}
+nav button[data-lit]{position:relative}
+nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width:8px;height:8px;border:1px solid;border-radius:50%;background:var(--tone);box-shadow:0 0 0 2px var(--paper)}
+#tabs{display:flex;gap:10px;margin-bottom:14px}
+.tabs{flex:1;display:flex;gap:4px;padding:4px;border-radius:15px;background:#3123410c}
+.tabs button{flex:1;font-size:14px;height:34px;background:transparent;border:none;border-radius:12px;color:#655c6e}
+.tabs [aria-pressed=true]{background:var(--ink);color:white;box-shadow:none}
+.tabs [aria-pressed=false]:hover{color:var(--ink)}
+#more{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;width:86px;border:0;background:var(--soft);border-radius:15px}
+#more:hover{background:var(--tone)}
+#more:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+#more[aria-expanded=true]:after{order:-1;transform:rotate(225deg)}
+#total{font:700 13px Arial,sans-serif}
 #tray{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 #tray button{display:grid;grid-template-columns:auto 1fr;gap:3px 13px;align-items:center;text-align:left;padding:11px 14px;border-radius:17px;line-height:1.25}
-#tray svg{width:34px;height:34px;padding:6px;background:var(--soft);border-radius:50%;grid-row:span 2}
-#tray [aria-pressed=true] svg{background:white}
-#tray small{font-weight:400;font-size:12px;color:#514b5a}
+#tray svg,#seasons svg{width:34px;height:34px;padding:6px;background:var(--soft);border-radius:50%}
+#tray svg{grid-row:span 2}
+#tray [aria-pressed=true] svg,#seasons [aria-pressed=true] svg{background:white}
+#tray small,#goal small,#storage{font-weight:400;font-size:12px;color:#514b5a}
 #tray [data-variants]{position:relative}
 #tray [data-variants]::after{content:attr(data-variants);position:absolute;right:10px;top:10px;
   font:bold 11px/18px Arial;color:#563c78;text-align:center;min-width:26px;border-radius:9px;background:var(--soft)}
+#seasons,#week{display:grid;gap:10px;height:210px}
+#seasons{grid-template-columns:repeat(12,1fr)}
+#seasons button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;border-radius:17px;grid-column:span 3}
+#seasons button:nth-child(-n+3){grid-column:span 4}
+#week{grid-template-rows:74px 82px 34px}
+#goal,#outcome{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;padding:10px 14px;text-align:left;border-radius:17px;background:#fff}
+#goal:hover{background:var(--soft)}
+#goal small,#score{grid-column:1}
+#goal small{word-break:keep-all;text-wrap:balance}
+#goal strong,#play{grid-area:1/2/3/3;background:var(--tone);border:0;color:var(--ink);text-align:center;border-radius:12px;padding:10px;font-size:14px;min-width:90px}
+#goal[data-lit] strong{background:var(--soft)}
+#outcome{border:1px solid var(--ink)}
+#outcome label{font-weight:700}
+#result{font-size:14px;margin-left:10px;background:linear-gradient(transparent 58%,var(--soft) 58%)}
+#score{width:100%;margin:0;height:26px;cursor:pointer;accent-color:var(--ink)}
+#storage{display:flex;justify-content:space-between;align-items:center;padding:0 5px;gap:6px}
+#expiry:before{content:" · "}
+#reset{font-size:13px;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px;min-height:34px}
+#reset:disabled{cursor:default;color:#837b89}
 #note{margin:22px 0 0;line-height:1.65;font-size:14px;min-height:46px;color:#554d60}
 #count{font-weight:bold;color:var(--ink);margin-right:10px;background:linear-gradient(transparent 58%,var(--soft) 58%)}
 @media(max-width:900px) and (min-width:701px){
@@ -54,7 +87,8 @@ nav button{font-size:14px;border-radius:20px;height:38px}
 }
 @media(max-width:700px){
   main{width:min(100%,480px);padding:20px 14px;grid-template-columns:1fr 42%;gap:12px 10px;grid-template-areas:"head head" "name name" "nav nav" "groups groups" "face tray" "note note"}
-  #groups{grid-area:groups;margin:0}
+  #tabs{grid-area:groups;margin:0;gap:6px}
+  #more{width:68px;gap:4px}
   section{display:contents}
   header{grid-area:head;font-size:11px}
   h1{grid-area:name;margin:0;font-size:28px}
@@ -67,11 +101,26 @@ nav button{font-size:14px;border-radius:20px;height:38px}
   #tray button{padding:0 8px;height:51px;border-radius:14px;font-size:14px;column-gap:7px}
   #tray small{display:none}
   #tray [data-variants]::after{top:1px;right:3px;min-width:21px;font-size:10px;line-height:14px}
-  #tray svg{grid-row:auto;width:27px;height:27px;padding:4px}
+  #tray svg,#seasons svg{grid-row:auto;width:27px;height:27px;padding:4px}
+  #week,#seasons{grid-area:tray;height:370px;grid-template-columns:1fr}
+  #seasons{gap:8px}
+  #seasons button:nth-child(n){grid-column:auto;flex-direction:row;justify-content:flex-start;font-size:14px;border-radius:14px;padding:0 8px;gap:7px}
+  #week{grid-template-rows:128px 148px 74px}
+  #goal,#outcome{grid-template-columns:minmax(0,1fr);justify-items:center;gap:3px;padding:8px;text-align:center;font-size:14px}
+  #goal strong,#play{grid-area:auto;padding:8px 4px;width:100%}
+  #result{display:block;margin:4px 0 0;font-size:13px}
+  #storage{flex-direction:column;justify-content:center;text-align:center;gap:3px;line-height:1.5}
+  #expiry{display:block}
+  #expiry:before{content:none}
   #note{grid-area:note;font-size:13px;margin:0;min-height:44px}
 }
 @media(max-width:385px){h1{font-size:24px;gap:9px}#latin{font-size:15px}}
-@media(max-width:355px){#face{transform:scale(.66)}#tray button{padding:0 5px;font-size:13px;column-gap:4px}}
+@media(max-width:355px){
+  #face{transform:scale(.66)}
+  #tray button,#seasons button:nth-child(n){padding:0 5px;font-size:13px;column-gap:4px}
+  .tabs button,#more{font-size:13px}
+  #more{width:60px}
+}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
@@ -85,24 +134,46 @@ nav button{font-size:14px;border-radius:20px;height:38px}
     <circle cx="28" cy="301" r="8"/><circle cx="367" cy="89" r="7" fill="var(--tone)"/>
     <path d="M75 375v20m-10-10h20M340 59v18m-9-9h18" stroke-width="3" stroke-linecap="round"/>
   </svg>
-  <div id="face"><button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button></div>
+  <div id="face" role="group" aria-label="表盘模拟器">
+    <button id="key" aria-label="轻点 Key 切换天气" title="轻点 Key 切换天气"></button>
+    <button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button>
+    <button id="stamp" aria-label="查看本日任务"></button>
+  </div>
 </div>
 <section>
-  <header>REWRITE WRIST · 0.4.1 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.4.1" download>下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.5.0 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.0" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
-  <div id="groups" role="group" aria-label="互动分类">
-    <button>日常互动</button><button>一日作息</button><button>状态提醒</button>
+  <div id="tabs">
+    <div id="groups" class="tabs" role="group" aria-label="互动分类">
+      <button>日常互动</button><button>一日作息</button><button>状态提醒</button>
+    </div>
+    <div id="extras" class="tabs" role="group" aria-label="更多玩法" hidden>
+      <button id="memories" aria-controls="week">好回忆 <span id="total">0/7</span></button>
+      <button id="occasions" aria-controls="seasons">天气与节日</button>
+    </div>
+    <button id="more" aria-expanded="false" aria-controls="extras" title="好回忆、天气与节日">更多</button>
   </div>
   <div id="tray" role="group" aria-label="模拟事件"></div>
+  <div id="week" role="group" aria-label="一周好回忆" hidden>
+    <button id="goal"><span id="task"></span><small id="rule"></small><strong id="collect"></strong></button>
+    <div id="outcome">
+      <label for="score">周日结局 <span id="result"></span></label>
+      <input type="range" min="0" max="7" value="0" id="score" list="ticks" aria-label="试播光点数" aria-description="拖动即可试播，不改本周记录">
+      <datalist id="ticks"><option value="0"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="6"><option value="7"></datalist>
+      <button id="play">看结局</button>
+    </div>
+    <div id="storage"><span id="saved"><span id="where"></span><span id="expiry"></span></span><button id="reset">重置本周</button></div>
+  </div>
+  <div id="seasons" role="group" aria-label="模拟天气与节日" hidden></div>
   <p id="note" aria-live="polite"><span id="count"></span><span id="tip"></span></p>
 </section>
 </main>
 <script>
 const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
 const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.4.1')
-if(location.protocol==='file:') $('header a').href='output/RewriteReact.face'
+const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.0')
+if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)) $('header a').href='output/RewriteReact.face'
 let day=0
 function layer(x,y,s){
  const im=document.createElement('img');im.style.cssText='left:'+x+'px;top:'+y+'px;pointer-events:none';im.alt='';face.append(im);if(s)im.src=asset(s);return im
@@ -110,12 +181,19 @@ function layer(x,y,s){
 layer(0,0,'top');layer(0,386,'bottom')
 const label=layer(36,435)
 const digits=[26,57,104,135,45,65,107,127].map((x,i)=>layer(x,i<4?40:394))
-function clock(){const t=new Date(); t.setDate(t.getDate()+day-((t.getDay()+6)%7))
+function previewDate(){
+ const t=new Date()
+ t.setDate(t.getDate()+day-((t.getDay()+6)%7))
+ return t
+}
+function clock(){const t=previewDate()
  const sample=events[selected]?.[3]
  if(sample)t.setHours(...sample)
  const nums=[t.getHours(),t.getMinutes(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('')
  digits.forEach((im,i)=>{const u=asset((i<4?'hours':'month')+nums[i]);if(im.getAttribute('src')!==u)im.src=u})}
 const badge=layer(10,350)
+const dots=Array.from({length:7},(_,i)=>layer(55+12*i,468))
+const stamp=$('#stamp'),score=$('#score'),seasons=$('#seasons')
 const sundayFrames=[[2,"A01","A05"],3,"W03","W10",3,4,5,["W02","A02"],"B08","W07","W09","B01",["P13","A03"],"R04",["R05","S05"],"A06",1,["R06","D06"]]
 const events=[
  ['轻点人物','打个招呼','切换星期，看看谁也在等你。'],
@@ -161,7 +239,101 @@ const icons=[
  'M7 3h10v6a5 5 0 1 1-10 0V3M7 5H2q0 7 5 7M17 5h5q0 7-5 7M12 15v6m-5 0h10'
 ]
 const groups=[[0,1,2,13,14,17],[3,8,9,10,11,12],[4,5,6,7,15,16]]
-let timer,selected=-1,group=0,clicks=0,start=-Infinity
+const tasks=[
+ ['早起','06:00–09:59 亮屏'],
+ ['散步','60 秒内走 20 步'],
+ ['步数达标','完成当日步数目标'],
+ ['打招呼','轻点人物'],
+ ['运动','中高强度运动 10\u00a0分钟'],
+ ['保持活跃','站立 6 次或走 3,000 步'],
+ ['与篝见面','轻点篝，等她回应']
+]
+const birthdays=['5 月 2 日','7 月 26 日','8 月 24 日','2 月 17 日','6 月 18 日','12 月 23 日']
+const occasions=[
+ ['下雨','模拟雨天，看看谁记得带伞。','M4 13a4 4 0 0 1 2-7 6 6 0 0 1 12 1 4 4 0 0 1 2 7M9 12l-2 4m8-4-2 4M11 19l-1 2m8-4-2 4M6 19l-1 2'],
+ ['下雪','模拟雪天，切换星期看看七个人的反应。','M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l3-2-1-4M20 11l-3-2 1-4M4 13l3 2-1 4M20 13l-3 2 1 4'],
+ ['高温','模拟气温达到 35°C 的炎热天气。','M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'],
+ ['生日','','M3 20V10h18v10zM3 14q3 4 6 0 3 4 6 0 3 4 6 0M12 10V7M11 4l1-2 1 2'],
+ ['圣诞节','12 月 25 日，和今天的角色一起过圣诞。','M12 2 5 10h3l-5 5h4l-5 4h20l-5-4h4l-5-5h3zM12 19v3'],
+ ['春节','农历正月初一，听听大家的新年祝福。','M7 4h10M6 18h12M12 4V2m0 16v4m-3-3v2m6-2v2M3 11a9 7 0 1 0 18 0 9 7 0 1 0-18 0M11 4q-6 7 0 14M13 4q6 7 0 14'],
+ ['情人节','2 月 14 日当天，双击人物可重看情人节彩蛋。','M12 21C-6 10 4 0 12 7C20 0 30 10 12 21']
+]
+const endings=['失落','微笑','特殊','隐藏']
+const tier=n=>n<3?0:n<6?1:n===6?2:3
+let timer,selected=-1,occasion=-1,group=0,panel='tray'
+let clicks=0,start=-Infinity,stampStart=-Infinity,keyStart=-Infinity,keyClicks=0,weather=-1,pendingEnding=false
+
+// One bit per weekday. The temporary score used to try endings never enters storage.
+const storageKey='rewrite-wrist.preview.week.v1'
+function monday(){
+ const t=new Date()
+ t.setDate(t.getDate()-(t.getDay()+6)%7)
+ return [t.getFullYear(),t.getMonth()+1,t.getDate()].join('-')
+}
+let week=monday(),mask=0,persistent=true
+try{
+ const saved=JSON.parse(localStorage.getItem(storageKey))
+ if(saved?.week===week&&Number.isInteger(saved.mask)&&saved.mask>=0&&saved.mask<128)mask=saved.mask
+}catch{persistent=false}
+function saveWeek(bits){
+ mask=bits
+ try{
+  localStorage.setItem(storageKey,JSON.stringify({week,mask}))
+  persistent=true
+ }catch{persistent=false}
+}
+function rollover(){
+ const current=monday()
+ if(current===week)return false
+ week=current
+ resetGestures()
+ saveWeek(0)
+ return true
+}
+function collect(){
+ const bit=1<<day
+ if(mask&bit)return false
+ saveWeek(mask|bit)
+ return true
+}
+const total=()=>dots.filter((_,i)=>mask&(1<<i)).length
+function progress(trial){
+ const count=total(),n=trial??count,lights=trial==null?mask:(1<<trial)-1
+ dots.forEach((im,i)=>{
+  const src=asset(lights&(1<<i)?'dot1':'dot0')
+  if(im.getAttribute('src')!==src)im.src=src
+  const button=nav.children[i],lit=!!(mask&(1<<i))
+  button.toggleAttribute('data-lit',lit)
+  button.setAttribute('aria-description',names[i]+'，'+(lit?'已点亮':'未点亮'))
+ })
+ const lit=!!(mask&(1<<day))
+ $('#total').textContent=count+'/7'
+ $('#task').textContent='周'+days[day]+' · '+tasks[day][0]
+ $('#rule').textContent=tasks[day][1]
+ $('#goal').toggleAttribute('data-lit',lit)
+ $('#collect').textContent=lit?'✓ 已点亮':'模拟完成'
+ $('#goal').title=lit?(day===6?'重看本周结局':'重看今日任务'):'模拟完成这一天的任务'
+ $('#where').textContent=persistent?'仅保存在此浏览器':'仅本页有效'
+ $('#expiry').textContent=persistent?'周一清零':'刷新可能丢失'
+ $('#reset').disabled=!mask
+ score.value=n
+ score.setAttribute('aria-valuetext',n+' 枚光点，'+endings[tier(n)]+'结局')
+ $('#result').textContent=n+'/7 · '+endings[tier(n)]
+ stamp.title=day===6?'查看本周结局':day===4?'查看任务，运动后双击确认':'查看今日任务'
+ stamp.setAttribute('aria-label',stamp.title+'，本周已点亮 '+count+' 枚光点')
+}
+function switchPanel(name){
+ panel=name
+ const extra=name!=='tray'
+ $('#groups').hidden=extra
+ $('#extras').hidden=!extra
+ $('#more').textContent=extra?'返回':'更多'
+ $('#more').title=extra?'返回日常互动':'好回忆、天气与节日'
+ $('#more').setAttribute('aria-expanded',extra)
+ $('#memories').setAttribute('aria-pressed',name==='week')
+ $('#occasions').setAttribute('aria-pressed',name==='seasons')
+ for(const id of ['tray','week','seasons'])$('#'+id).hidden=id!==name
+}
 function category(n){
  group=n
  Array.from($('#groups').children).forEach((b,k)=>b.setAttribute('aria-pressed',k===n))
@@ -171,55 +343,134 @@ function category(n){
  })
 }
 function resetTaps(){clicks=0;start=-Infinity}
-function show(i=-1,browse=false){
+function resetGestures(){
+ resetTaps()
+ pendingEnding=false
+ stampStart=keyStart=-Infinity
+}
+function intro(){
+ if(panel==='week')return ['本周好回忆','切换星期模拟每日任务。拖动光点数试播结局，不会改变本周记录。']
+ if(panel==='seasons')return ['天气与节日','轻点顶部 Key 切换天气。选好事件后，切换星期可对比七个人的反应。']
+ return ['互动预览',[
+  '试试在 3 秒内点人物三下或五下。点「更多」体验好回忆、天气和节日。',
+  '选择一个时段，表盘会模拟当时的时间。深夜问候只在轻点时出现。',
+  '选择一项模拟数据，看看角色会怎样回应。'
+ ][group]]
+}
+// All reactions share a single expiry timer, including captions baked into new portraits.
+function display(title,tip,frame){
+ const {picture='p'+(day+1)+'_0',caption,event=-1,index=0,scene=-1,trial}=frame??{}
  clearTimeout(timer)
- const repeat=browse && selected===i
- selected=i
- if(i>=0&&!groups[group].includes(i))category(groups.findIndex(g=>g.includes(i)))
+ selected=event
+ occasion=scene
  clock()
- const pool=i<0?0:poses[day][i]
- const choices=Array.isArray(pool)?pool:[pool]
- const files=choices.map(f=>asset('p'+(day+1)+'_'+f))
- const index=repeat ? (files.indexOf($('#portrait').getAttribute('src'))+1)%files.length : Math.floor(Math.random()*files.length)
- $('#portrait').src=files[index]
- badge.hidden=i<0
- badge.style.display=i<0?'none':'block'
- if(i>=0){
-   const frame=choices[index]
-   const suffix=index===0 ? '' : '_'+frame
-   badge.src=asset('e'+(day+1)+'_'+(i+1)+suffix)
-   timer=setTimeout(()=>show(),10000)
- }
- $('#count').textContent=i<0?'互动预览':events[i][0]
- $('#tip').textContent=i<0?['试试在 3 秒内点人物三下或五下。选好事件后，切换星期可以对比大家的反应。','选择一个时段，表盘会模拟当时的时间。深夜问候只在轻点时出现。','选择一项模拟数据，看看角色会怎样回应。'][group]:events[i][2]
- if(files.length>1) $('#tip').textContent+=' 再点同一按钮，换个动作听听她怎么说。'
+ progress(trial)
+ $('#portrait').src=asset(picture)
+ badge.hidden=!caption
+ if(caption)badge.src=asset(caption)
+ $('#count').textContent=title
+ $('#tip').textContent=tip
  Array.from(tray.children).forEach((b,k)=>{
-   b.setAttribute('aria-pressed',i===k)
+   b.setAttribute('aria-pressed',event===k)
    const options=poses[day][k]
-   if(Array.isArray(options)) b.dataset.variants=(i===k?(index+1)+'/':'×')+options.length
+   if(Array.isArray(options)) b.dataset.variants=(event===k?(index+1)+'/':'×')+options.length
    else delete b.dataset.variants
  })
+ Array.from(seasons.children).forEach((b,k)=>b.setAttribute('aria-pressed',scene===k))
+ if(frame)timer=setTimeout(()=>{
+  if(!rollover()&&pendingEnding)playEnding()
+  else show()
+ },10000)
 }
-function select(d){
- resetTaps()
+function show(i=-1,browse=false,earned=false){
+ if(i<0)return display(...intro())
+ const repeat=browse&&selected===i
+ if(panel==='tray'&&!groups[group].includes(i))category(groups.findIndex(g=>g.includes(i)))
+ const choices=[poses[day][i]].flat()
+ const files=choices.map(f=>'p'+(day+1)+'_'+f)
+ const index=repeat ? (files.map(asset).indexOf($('#portrait').getAttribute('src'))+1)%files.length : Math.floor(Math.random()*files.length)
+ const caption='e'+(day+1)+'_'+(i+1)+(index?'_'+choices[index]:'')
+ let tip=events[i][2]
+ if(pendingEnding)tip='周日光点已点亮。等这次互动结束，就能看到本周结局。'
+ else if(earned)tip='周四光点已点亮。表盘底部的七枚光点从左到右对应周一到周日。'
+ else if(files.length>1)tip+=' 再点同一按钮，换个动作听听她怎么说。'
+ display(events[i][0],tip,{event:i,index,picture:files[index],caption})
+}
+const springNotes=[
+ '瑚太朗穿上红唐装，趁你没留神，塞来一个压岁红包。',
+ '小鸟穿上绣花绿袄，捧来一枝报春的红梅。',
+ '千早披着红斗篷，新年的第一串糖葫芦已经到手了。',
+ '朱音轻摇梅花团扇，今天的愿望，社长准了。',
+ '静流捧着金鱼灯。她说的「有鱼」，也是年年有余。',
+ '春回千里绿，福到万家红。露西娅发现下联贴歪了。',
+ '第一朵烟花，在篝的眼睛里绽开。'
+]
+const lunarDates=[129,217,206,126,213,203,123,211,131,219,208,128,215,204,124,212]
+function showOccasion(i){
+ if(i<3)weather=i
+ let tip=occasions[i][1],title=occasions[i][0],picture='s'+(day+1)+'_'+(i+1)
+ if(i===3&&day===6)title='纪念日'
+ if(i===3)tip=day===6?'篝的生日未公开。周日连续轻点 Key 四次，和篝约定一个纪念日。':
+  birthdays[day]+'，祝'+names[day]+'生日快乐！'
+ if(i===5)tip=springNotes[day]
+ if(i===6&&day===0)tip='瑚太朗牵起篝的手，两个人在月光下跳起了舞。2 月 14 日双击人物可重看。'
+ display(title,tip,{scene:i,picture})
+}
+function showGoal(){
+ let tip=tasks[day][1]
+ if(day===2)tip+='，没有进度数据时按 10,000 步计算'
+ if(day===4)tip+='，或运动后双击英文星期（间隔小于 3 秒）'
+ display('周'+days[day]+' · '+tasks[day][0],tip+'。'+(mask&(1<<day)?'已点亮。':''),{caption:'goal'+(day+1)})
+}
+function playEnding(trial){
+ rollover()
+ resetGestures()
+ if(day!==6){
+  setDay(6)
+  location.hash=keys[6]
+ }
+ const n=trial??total(),k=tier(n)
+ const tip=trial==null?'本周点亮 '+n+' 枚光点。轻点英文星期可重看。':
+  '试播 '+n+' 枚光点的结局。本周记录仍是 '+total()+' 枚。'
+ display('周日 · '+endings[k]+'结局',tip,{picture:'end'+(k+1),trial})
+}
+function setDay(d){
  day=d
+ weather=-1
  document.documentElement.style.setProperty('--tone',colors[d])
  label.src=asset('label'+(d+1))
  $('#name').textContent=names[d]
  $('#latin').textContent=latin[d]
+ seasons.children[3].lastChild.textContent=day===6?'纪念日':'生日'
+ seasons.children[5].title=day>=5?'正月初一可双击人物重看':'农历正月初一'
+ $('#key').title=day===6?'轻点切换天气，连点四下看纪念日':'轻点 Key 切换天气'
  Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===d))
- clock()
- show(selected)
+}
+function select(d){
+ rollover()
+ resetGestures()
+ setDay(d)
+ if(occasion>=0)showOccasion(occasion)
+ else show(selected)
+}
+function eventButton(title,icon){
+ const b=document.createElement('button')
+ b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icon+'"/></svg>'
+ b.append(title)
+ return b
 }
 events.forEach(([t,h],i)=>{
- const b=document.createElement('button')
- b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'
- b.append(t)
+ const b=eventButton(t,icons[i])
  const hint=document.createElement('small')
  hint.textContent=h
  b.append(hint)
- b.onclick=()=>{resetTaps();show(i,true)}
+ b.onclick=()=>{resetGestures();show(i,true)}
  tray.append(b)
+})
+occasions.forEach(([title,,icon],i)=>{
+ const b=eventButton(title,icon)
+ b.onclick=()=>{resetGestures();showOccasion(i)}
+ seasons.append(b)
 })
 names.forEach((name,i)=>{
  const b=document.createElement('button')
@@ -232,20 +483,89 @@ function fromHash(){
  const i=keys.indexOf(location.hash.slice(1))
  select(i<0?(new Date().getDay()+6)%7:i)
 }
-Array.from($('#groups').children).forEach((b,i)=>b.onclick=()=>{resetTaps();category(i);show()})
+Array.from($('#groups').children).forEach((b,i)=>b.onclick=()=>{resetGestures();category(i);show()})
 category(0)
+function openPanel(name){
+ rollover()
+ switchPanel(name)
+ if(pendingEnding)return
+ resetGestures()
+ show()
+}
+$('#more').onclick=e=>{
+ openPanel(panel==='tray'?'week':'tray')
+ if(!e.detail)$('#tabs .tabs:not([hidden]) [aria-pressed=true]').focus()
+}
+$('#memories').onclick=()=>openPanel('week')
+$('#occasions').onclick=()=>openPanel('seasons')
+$('#reset').onclick=e=>{
+ resetGestures()
+ saveWeek(0)
+ show()
+ if(!e.detail)$('#goal').focus()
+}
+$('#goal').onclick=()=>{
+ rollover()
+ resetGestures()
+ if(day===6)return mask&64?playEnding():tap.click()
+ if(day===3&&!(mask&8))return tap.click()
+ collect()
+ showGoal()
+}
+score.oninput=()=>playEnding(+score.value)
+$('#play').onclick=()=>playEnding(+score.value===total()?undefined:+score.value)
+stamp.onclick=()=>{
+ rollover()
+ resetTaps()
+ keyStart=-Infinity
+ if(day===6)return playEnding()
+ const now=Date.now()
+ if(day===4&&now>=stampStart&&now-stampStart<3000){
+  collect()
+  stampStart=-Infinity
+ }else stampStart=now
+ showGoal()
+}
+$('#key').onclick=()=>{
+ rollover()
+ resetTaps()
+ stampStart=-Infinity
+ const now=Date.now()
+ if(now<keyStart||now-keyStart>=3000){
+  keyStart=now
+  keyClicks=0
+ }
+ keyClicks++
+ switchPanel('seasons')
+ showOccasion(day===6&&keyClicks===4?3:(weather+1)%3)
+}
 tap.onclick=()=>{
+ rollover()
+ stampStart=keyStart=-Infinity
  const now=Math.floor(Date.now()/1000)
  if(now-start>=5||now<start){
-   start=now;clicks=1;show(new Date().getHours()<6?12:0)
+   const earned=(day===3||day===6)&&collect()
+   if(earned&&day===6)pendingEnding=true
+   start=now;clicks=1;show(new Date().getHours()<6?12:0,false,earned)
  }else if(now-start<3){
    clicks++
+   if(clicks===2){
+    const t=previewDate()
+    const md=(t.getMonth()+1)*100+t.getDate()
+    if(day>=5&&lunarDates[t.getFullYear()-2025]===md)showOccasion(5)
+    else if(md===214)showOccasion(6)
+   }
    if(clicks===3||clicks===5) show(clicks===3?13:14)
  }
 }
+const params=new URLSearchParams(location.search)
+const initialPanel=params.get('panel')
+if(initialPanel==='week'||initialPanel==='seasons')switchPanel(initialPanel)
 fromHash()
+if(initialPanel==='seasons'&&params.get('scene')==='spring')showOccasion(5)
+if(initialPanel==='seasons'&&params.get('scene')==='valentine')showOccasion(6)
 window.addEventListener('hashchange',()=>{if(location.hash!=='#'+keys[day]) fromHash()})
-setInterval(clock,1000)
+setInterval(()=>{if(rollover())show();else clock()},1000)
 </script>
 </body>
 </html>
