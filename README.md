@@ -21,6 +21,9 @@
   <a href="https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.1#sun">篝</a>
 </p>
 
-**v0.5.1**　[雨天预览](image/雨天预览.png) · [周日的四种结局](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.1&panel=week#sun) · [七人拜年](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.1&panel=seasons&scene=spring#sat) · [瑚太朗与篝的月下共舞](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.1&panel=seasons&scene=valentine#mon)
+<p align="center">
+  周日轻点篝，就能看到四种结局之一。集齐七枚「好回忆」，还能解锁隐藏结局。<br>
+  大家会在雨天撑伞，在春节换上新衣拜年。情人节若逢周一，瑚太朗还会牵起篝的手，在月下共舞。
+</p>
 
-[七天任务与安装说明](GUIDE.md) · [素材来源](CREDITS.md) · [代码许可 GPL-3.0](LICENSE)
+<p align="center"><sub>v0.5.1　·　七天任务与安装方法见 GUIDE.md，素材来源见 CREDITS.md。原创代码采用 GPL-3.0 许可。</sub></p>
