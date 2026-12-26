@@ -104,7 +104,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await page.goto(url+'?panel=week#fri')
  assert(await page.locator('#week').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周五')
- await page.goto(url+'?v=0.5.0&panel=seasons#tue')
+ await page.goto(url+'?v=0.5.1&panel=seasons#tue')
  assert(await page.locator('#seasons').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周二')
  await page.goto(url+'#sun')

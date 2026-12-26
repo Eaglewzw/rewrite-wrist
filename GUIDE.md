@@ -2,17 +2,17 @@
 
 ## 先试一试
 
-**在线试玩**　[打开 v0.5.0 互动表盘](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.0)，点「更多」进入「好回忆」和「天气与节日」。
+**在线试玩**　[打开 v0.5.1 互动表盘](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.1)，点「更多」进入「好回忆」和「天气与节日」。
 
 **离线预览**　用浏览器打开 [reactions/事件预览.html](reactions/事件预览.html)，保留相邻的 `assets` 目录。选一天，点人物或事件按钮。台词显示期间切换星期，可以对比其他人对同一件事的回应。点「更多」进入「好回忆」和「天气与节日」。网页模拟操作仅保存在本浏览器中，与手环进度互相独立。
 
 **周一至周六**　每位角色的 18 个事件各有一张表情和一句台词。试试周二「闹钟到点」的小鸟、周三「电量偏低」的千早和周六同一事件的露西娅。
 
-**周日 · 篝**　轻点人物会随机出现注视、选书或翻书，每个动作都有自己的台词。元气值较低、深夜轻点、连点五次和万步达成各有两张，每张也都配有独立台词。手环触发后保持同一张图和对应台词。在[周日预览](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.0#sun)中重复点击标有「×3」或「×2」的事件按钮，可依次查看[全部 24 种组合](image/篝事件预览.png)。
+**周日 · 篝**　轻点人物会随机出现注视、选书或翻书，每个动作都有自己的台词。元气值较低、深夜轻点、连点五次和万步达成各有两张，每张也都配有独立台词。手环触发后保持同一张图和对应台词。在[周日预览](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.1#sun)中重复点击标有「×3」或「×2」的事件按钮，可依次查看[全部 24 种组合](image/篝事件预览.png)。
 
 **在手环上试用**　目标设备为小米手环 9，分辨率 192 × 490。将 [RewriteReact.face](reactions/output/RewriteReact.face) 传到安卓手机，通过支持该型号和 `.face` 文件的表盘工具本地导入。安装只需这一个文件。仓库不附带第三方 APK。
 
-v0.4.1 已在小米手环 9 上确认周六人物和顶部 Key 标志显示正常。v0.5.0 已做电脑端模拟和安装包检查，实际安装、传感器回调和跨重启存档仍待手环验证。
+v0.4.1 已在小米手环 9 上确认周六人物和顶部 Key 标志显示正常。v0.5.1 已做电脑端模拟和安装包检查，实际安装、传感器回调和跨重启存档仍待手环验证。
 
 ## 一周角色
 
@@ -59,7 +59,7 @@ v0.4.1 已在小米手环 9 上确认周六人物和顶部 Key 标志显示正�
 | 春节 | 2025–2040 年正月初一，当天的角色换上中式新衣拜年。初一逢周六时，露西娅指挥你贴春联。逢周日时，篝仰望烟花。这两天可以双击人物重看同一幅画。与生日重合时，先显示生日，再拜年。 |
 | 情人节 | 2 月 14 日若逢周一，瑚太朗和篝会[月下共舞](image/月下共舞.png)。其他星期保留各自的巧克力彩蛋。双击人物可重看，接着点到第三、第五下仍有原来的反应。 |
 
-[网页试播春节](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.0&panel=seasons&scene=spring#sat)时，切换星期可查看七人。每人固定一幅画，重复点击「春节」会重播当天的祝福。
+[网页试播春节](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.5.1&panel=seasons&scene=spring#sat)时，切换星期可查看七人。每人固定一幅画，重复点击「春节」会重播当天的祝福。
 
 [春联与烟花](image/春联与烟花.png) · [七人新春换装](image/春节预览.png) · [雨天七人](image/雨天预览.png) · [全部 49 张联动画面](image/天气与节日.png) · [联动短句](reactions/联动台词.json) · [角色生日、春节与数据来源](reactions/联动资料.md)
 
@@ -119,7 +119,7 @@ pwsh -File .\reactions\build.ps1 -Compiler 'D:\Programs\Mi Create\compiler\compi
 
 构建脚本渲染预览图和台词，生成手环所需的 RLE 图片，运行 Lua 测试，最后编译并检查 `reactions/output/RewriteReact.face`。如果要从 [Mi Create 工程](reactions/RewriteReact.fprj) 打开，请先执行构建，生成本地 RLE 文件。
 
-在 v0.4.0 的安装包里，Mi Create 从第 257 个文件开始重复使用资源编号，影响周六、周日和顶部 Key 图层。v0.5.0 打包时将原有 132 组人物和台词分别合成一张图。篝的晃腕与闹钟共用一幅动作，编译时闹钟单独生成 `p7_alarm.rle`。网页使用 365 张 PNG，手环使用 234 张 RLE 和一个 Lua 脚本。构建后运行 `node reactions/tools/verify-face.cjs` 可复查包内编号、文件路径和内容。
+在 v0.4.0 的安装包里，Mi Create 从第 257 个文件开始重复使用资源编号，影响周六、周日和顶部 Key 图层。从 v0.5.0 起，打包时将原有 132 组人物和台词分别合成一张图。篝的晃腕与闹钟共用一幅动作，编译时闹钟单独生成 `p7_alarm.rle`。网页使用 365 张 PNG，手环使用 234 张 RLE 和一个 Lua 脚本。构建后运行 `node reactions/tools/verify-face.cjs` 可复查包内编号、文件路径和内容。
 
 - 修改 [角色台词.json](reactions/角色台词.json) 可替换 126 句基础对白。多图事件的第一张使用基础对白，篝另外 6 张图的台词在下方布局文件的 `line` 字段。每句 1–7 个字符，132 句须互不重复。
 - [main.lua](reactions/app/lua/main.lua) 中的 `cfg` 控制阈值。周一至周六的表情编号与事件编号一致，周日使用 `sundayFrames`。调整周日映射时要同步 HTML 预览和测试。
