@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist v0.5.1</title>
+<title>腕上七日 · Rewrite Wrist v0.5.2</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -135,13 +135,13 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
     <path d="M75 375v20m-10-10h20M340 59v18m-9-9h18" stroke-width="3" stroke-linecap="round"/>
   </svg>
   <div id="face" role="group" aria-label="表盘模拟器">
-    <button id="key" aria-label="轻点 Key 切换天气" title="轻点 Key 切换天气"></button>
+    <button id="key" aria-label="轻点 Key 切换天气，三秒内连点七下查看联动诊断"></button>
     <button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button>
     <button id="stamp" aria-label="查看本日任务"></button>
   </div>
 </div>
 <section>
-  <header>REWRITE WRIST · 0.5.1 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.1" download>下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.5.2 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.2" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
   <div id="tabs">
@@ -172,7 +172,7 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
 <script>
 const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
 const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.1')
+const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.2')
 if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)) $('header a').href='output/RewriteReact.face'
 let day=0
 function layer(x,y,s){
@@ -248,7 +248,7 @@ const tasks=[
  ['保持活跃','站立 6 次或走 3,000 步'],
  ['与篝见面','轻点篝，等她回应']
 ]
-const birthdays=['5 月 2 日','7 月 26 日','8 月 24 日','2 月 17 日','6 月 18 日','12 月 23 日']
+const birthdays=[502,726,824,217,618,1223]
 const occasions=[
  ['下雨','模拟雨天，看看谁记得带伞。','M4 13a4 4 0 0 1 2-7 6 6 0 0 1 12 1 4 4 0 0 1 2 7M9 12l-2 4m8-4-2 4M11 19l-1 2m8-4-2 4M6 19l-1 2'],
  ['下雪','模拟雪天，切换星期看看七个人的反应。','M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l3-2-1-4M20 11l-3-2 1-4M4 13l3 2-1 4M20 13l-3 2 1 4'],
@@ -262,6 +262,7 @@ const endings=['失落','微笑','特殊','隐藏']
 const tier=n=>n<3?0:n<6?1:n===6?2:3
 let timer,selected=-1,occasion=-1,group=0,panel='tray'
 let clicks=0,start=-Infinity,stampStart=-Infinity,keyStart=-Infinity,keyClicks=0,weather=-1,pendingEnding=false
+let keyTimer,lastKey=-Infinity
 
 // One bit per weekday. The temporary score used to try endings never enters storage.
 const storageKey='rewrite-wrist.preview.week.v1'
@@ -343,24 +344,39 @@ function category(n){
  })
 }
 function resetTaps(){clicks=0;start=-Infinity}
+function resetKey(){
+ clearTimeout(keyTimer)
+ keyClicks=0
+ lastKey=keyStart=-Infinity
+}
 function resetGestures(){
  resetTaps()
+ resetKey()
  pendingEnding=false
- stampStart=keyStart=-Infinity
+ stampStart=-Infinity
 }
 function intro(){
  if(panel==='week')return ['本周好回忆','切换星期模拟每日任务。拖动光点数试播结局，不会改变本周记录。']
- if(panel==='seasons')return ['天气与节日','轻点顶部 Key 切换天气。选好事件后，切换星期可对比七个人的反应。']
+ if(panel==='seasons')return ['天气与节日','单点顶部 Key，约 3 秒后切换天气。3 秒内连点七下直接查看联动诊断。网页使用模拟数据。']
  return ['互动预览',[
   '试试在 3 秒内点人物三下或五下。点「更多」体验好回忆、天气和节日。',
   '选择一个时段，表盘会模拟当时的时间。深夜问候只在轻点时出现。',
   '选择一项模拟数据，看看角色会怎样回应。'
  ][group]]
 }
+const diagnosticLayers=[]
+function closeDiagnostics(){
+ if(!diagnosticLayers.length)return false
+ resetGestures()
+ show()
+ return true
+}
 // All reactions share a single expiry timer, including captions baked into new portraits.
 function display(title,tip,frame){
  const {picture='p'+(day+1)+'_0',caption,event=-1,index=0,scene=-1,trial}=frame??{}
  clearTimeout(timer)
+ if(diagnosticLayers.length)tap.setAttribute('aria-label','和角色打招呼')
+ for(const item of diagnosticLayers.splice(0))item.remove()
  selected=event
  occasion=scene
  clock()
@@ -377,7 +393,8 @@ function display(title,tip,frame){
    else delete b.dataset.variants
  })
  Array.from(seasons.children).forEach((b,k)=>b.setAttribute('aria-pressed',scene===k))
- if(frame)timer=setTimeout(()=>{
+ if(frame)timer=setTimeout(function expire(){
+  if(keyClicks){timer=setTimeout(expire,200);return}
   if(!rollover()&&pendingEnding)playEnding()
   else show()
  },10000)
@@ -406,14 +423,40 @@ const springNotes=[
  '第一朵烟花，在篝的眼睛里绽开。'
 ]
 const lunarDates=[129,217,206,126,213,203,123,211,131,219,208,128,215,204,124,212]
+function showDiagnostics(){
+ resetKey()
+ const t=previewDate(),year=t.getFullYear(),md=(t.getMonth()+1)*100+t.getDate()
+ const [code,temperature]=[[8,18],[13,-4],[0,36]][weather<0?0:weather]
+ const calendar=[birthdays.includes(md),md===1225,lunarDates[year-2025]===md,md===214]
+ const names=['生日','圣诞','春节','情人节'].filter((_,i)=>calendar[i])
+ display('联动诊断','网页模拟数据。金点表示当天的生日或节日。手环读数满 60 分钟过期。轻点表盘退出。',{picture:'diag'})
+ const put=(s,x,y)=>diagnosticLayers.push(layer(x,106+y,s))
+ const pair=v=>String(v).padStart(2,'0')
+ function number(s,right,y){
+  const str=String(s)
+  Array.from(str).forEach((c,i)=>put('diag'+(c==='-'?'Dash':c),right-(str.length-i)*11,y))
+ }
+ const date=year+'-'+pair(t.getMonth()+1)+'-'+pair(t.getDate())
+ const time=pair(t.getHours())+':'+pair(t.getMinutes())
+ number(date,173,43)
+ put('diagOn',107,74)
+ number(code,173,105)
+ number(temperature,149,136)
+ put('diagC',149,136)
+ number(pair(t.getHours()),145,167)
+ number(pair(t.getMinutes()),173,167)
+ calendar.forEach((on,i)=>put(on?'dot1':'dot0',22+i%2*76,211+Math.floor(i/2)*28))
+ $('#tap').setAttribute('aria-label',['联动诊断模拟',date,'蓝牙已连接','天气码'+code,temperature+'°C','接收时间'+time,...names,'轻点退出'].join('，'))
+}
 function showOccasion(i){
  if(i<3)weather=i
  let tip=occasions[i][1],title=occasions[i][0],picture='s'+(day+1)+'_'+(i+1)
  if(i===3&&day===6)title='纪念日'
  if(i===3)tip=day===6?'篝的生日未公开。周日连续轻点 Key 四次，和篝约定一个纪念日。':
-  birthdays[day]+'，祝'+names[day]+'生日快乐！'
+  Math.floor(birthdays[day]/100)+' 月 '+birthdays[day]%100+' 日，祝'+names[day]+'生日快乐！'
  if(i===5)tip=springNotes[day]
  if(i===6&&day===0)tip='瑚太朗牵起篝的手，两个人在月光下跳起了舞。2 月 14 日双击人物可重看。'
+ if(i>=4)tip+=' 当天每隔 2 小时可自动再看。'
  display(title,tip,{scene:i,picture})
 }
 function showGoal(){
@@ -443,7 +486,7 @@ function setDay(d){
  $('#latin').textContent=latin[d]
  seasons.children[3].lastChild.textContent=day===6?'纪念日':'生日'
  seasons.children[5].title=day>=5?'正月初一可双击人物重看':'农历正月初一'
- $('#key').title=day===6?'轻点切换天气，连点四下看纪念日':'轻点 Key 切换天气'
+ $('#key').title='单点后等 3 秒切换天气'+(day===6?'，连点四下看纪念日':'')+'，3 秒内连点七下看诊断'
  Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===d))
 }
 function select(d){
@@ -487,6 +530,7 @@ Array.from($('#groups').children).forEach((b,i)=>b.onclick=()=>{resetGestures();
 category(0)
 function openPanel(name){
  rollover()
+ resetKey()
  switchPanel(name)
  if(pendingEnding)return
  resetGestures()
@@ -516,8 +560,9 @@ score.oninput=()=>playEnding(+score.value)
 $('#play').onclick=()=>playEnding(+score.value===total()?undefined:+score.value)
 stamp.onclick=()=>{
  rollover()
+ if(closeDiagnostics())return
  resetTaps()
- keyStart=-Infinity
+ resetKey()
  if(day===6)return playEnding()
  const now=Date.now()
  if(day===4&&now>=stampStart&&now-stampStart<3000){
@@ -526,22 +571,44 @@ stamp.onclick=()=>{
  }else stampStart=now
  showGoal()
 }
+// A short gesture must never render an intermediate frame or change tabs
+// while the user is still tapping toward a longer gesture.
+function finishKey(){
+ const count=keyClicks
+ resetKey()
+ if(rollover()||document.hidden)return
+ if(diagnosticLayers.length){
+  if(count===1)closeDiagnostics()
+  return
+ }
+ if(count===1||(day===6&&count===4)){
+  switchPanel('seasons')
+  showOccasion(count===4?3:(weather+1)%3)
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetKey()})
 $('#key').onclick=()=>{
  rollover()
+ const now=Date.now()
+ if(diagnosticLayers.length&&!keyClicks&&now>=lastKey&&now-lastKey<1500){lastKey=now;return}
  resetTaps()
  stampStart=-Infinity
- const now=Date.now()
- if(now<keyStart||now-keyStart>=3000){
-  keyStart=now
-  keyClicks=0
+ if(now<lastKey)resetKey()
+ if(!keyClicks)keyStart=now
+ lastKey=now
+ clearTimeout(keyTimer)
+ if(++keyClicks===7){
+  showDiagnostics()
+  lastKey=now
+  return
  }
- keyClicks++
- switchPanel('seasons')
- showOccasion(day===6&&keyClicks===4?3:(weather+1)%3)
+ keyTimer=setTimeout(finishKey,Math.max(keyStart+3000-now,1500))
 }
 tap.onclick=()=>{
  rollover()
- stampStart=keyStart=-Infinity
+ if(closeDiagnostics())return
+ resetKey()
+ stampStart=-Infinity
  const now=Math.floor(Date.now()/1000)
  if(now-start>=5||now<start){
    const earned=(day===3||day===6)&&collect()
@@ -564,6 +631,7 @@ if(initialPanel==='week'||initialPanel==='seasons')switchPanel(initialPanel)
 fromHash()
 if(initialPanel==='seasons'&&params.get('scene')==='spring')showOccasion(5)
 if(initialPanel==='seasons'&&params.get('scene')==='valentine')showOccasion(6)
+if(initialPanel==='seasons'&&params.get('scene')==='diagnostics')showDiagnostics()
 window.addEventListener('hashchange',()=>{if(location.hash!=='#'+keys[day]) fromHash()})
 setInterval(()=>{if(rollover())show();else clock()},1000)
 </script>
