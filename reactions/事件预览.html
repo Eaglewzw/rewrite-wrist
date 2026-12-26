@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist v0.4.0</title>
+<title>腕上七日 · Rewrite Wrist v0.4.1</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#29243d;--tone:#d8b5ff;--paper:#fffcf6;--soft:color-mix(in srgb,var(--tone) 38%,white)}
@@ -88,7 +88,7 @@ nav button{font-size:14px;border-radius:20px;height:38px}
   <div id="face"><button id="tap" aria-label="和角色打招呼"><img id="portrait" width="192" height="280" alt=""></button></div>
 </div>
 <section>
-  <header>REWRITE WRIST · 0.4.0 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face" download>下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.4.1 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.4.1" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
   <div id="groups" role="group" aria-label="互动分类">
@@ -101,7 +101,7 @@ nav button{font-size:14px;border-radius:20px;height:38px}
 <script>
 const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
 const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.4.0')
+const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.4.1')
 if(location.protocol==='file:') $('header a').href='output/RewriteReact.face'
 let day=0
 function layer(x,y,s){

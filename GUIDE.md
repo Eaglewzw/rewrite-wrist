@@ -2,7 +2,7 @@
 
 ## 先试一试
 
-**在线试玩**　[打开互动表盘](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.4.0)，可切换「日常互动」「一日作息」「状态提醒」三个分类，每类有 6 个事件。
+**在线试玩**　[打开互动表盘](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.4.1)，可切换「日常互动」「一日作息」「状态提醒」三个分类，每类有 6 个事件。
 
 **离线预览**　[下载工程 ZIP](https://github.com/Eaglewzw/rewrite-wrist/archive/refs/heads/main.zip) 并解压，用浏览器打开 [reactions/事件预览.html](reactions/事件预览.html)。选一天，点人物或事件按钮。台词显示期间切换星期，可以对比其他人对同一件事的回应。预览使用模拟数据，图片依赖相邻的 `assets` 目录。
 
@@ -12,7 +12,7 @@
 
 **在手环上试用**　目标设备为小米手环 9，分辨率 192 × 490。将 [RewriteReact.face](reactions/output/RewriteReact.face) 传到安卓手机，通过支持该型号和 `.face` 文件的表盘工具本地导入。安装只需这一个文件。仓库不附带第三方 APK。
 
-已通过本地构建和模拟测试，尚未完成真机验证。传感器数据能否读取、亮屏时的触发效果会受固件影响。
+v0.4.1 已通过本地构建和模拟测试，并在小米手环 9 上确认周六人物和顶部 Key 标志显示正常。传感器数据能否读取、亮屏时的触发效果会受固件影响。
 
 ## 一周角色
 
@@ -26,7 +26,7 @@
 
 [查看全部 132 句台词](image/角色台词总览.png) · [对比七人的晃腕反应](image/互动预览.png)
 
-v0.4.0 有 7 位角色、18 种互动和 132 组图文。每次回应显示约 10 秒，熄屏时提前结束。轻点和晃腕优先于作息问候。表盘不唤醒屏幕，也不修改手环的自动熄屏时间。
+v0.4.1 有 7 位角色、18 种互动和 132 组图文。每次回应显示约 10 秒，熄屏时提前结束。轻点和晃腕优先于作息问候。表盘不唤醒屏幕，也不修改手环的自动熄屏时间。
 
 ### 一日作息
 
@@ -78,6 +78,8 @@ pwsh -File .\reactions\build.ps1 -Compiler 'D:\Programs\Mi Create\compiler\compi
 
 构建脚本渲染预览图和台词，生成手环所需的 RLE 图片，运行 Lua 测试，最后编译并检查 `reactions/output/RewriteReact.face`。如果要从 [Mi Create 工程](reactions/RewriteReact.fprj) 打开，请先执行构建，生成本地 RLE 文件。
 
+在 v0.4.0 的安装包里，Mi Create 从第 257 个文件开始重复使用资源编号，影响周六、周日和顶部 Key 图层。v0.4.1 在打包时把周一至周六的 108 组人物和台词分别合成一张图。周日保留独立台词图层。网页仍使用 304 张 PNG，手环只需 196 张 RLE 和一个 Lua 脚本。构建后运行 `node reactions/tools/verify-face.cjs` 可复查包内的编号、文件路径和内容。
+
 - 修改 [角色台词.json](reactions/角色台词.json) 可替换 126 句基础对白。多图事件的第一张使用基础对白，篝另外 6 张图的台词在下方布局文件的 `line` 字段。每句 1–7 个字符，132 句须互不重复。
 - [main.lua](reactions/app/lua/main.lua) 中的 `cfg` 控制阈值。周一至周六的表情编号与事件编号一致，周日使用 `sundayFrames`。调整周日映射时要同步 HTML 预览和测试。
 - 周一至周六的定稿放在各自的 `事件/` 目录，按 [小鸟的布局文件](image/独立表情/02_神戸小鳥/事件/layout.json) 的格式排列。`../` 引用已有的拆分图，`battery` 为千早和露西娅的低电量台词添加电池图标。
@@ -85,7 +87,7 @@ pwsh -File .\reactions\build.ps1 -Compiler 'D:\Programs\Mi Create\compiler\compi
 - [image/独立表情](image/独立表情) 包含透明素材及索引。只有需要重新拆分原图时才运行 `pwsh -File .\reactions\tools\extract.ps1`，该操作会覆盖拆分结果。
 - [reactions/assets](reactions/assets) 也包含时钟、日期和星期等基础图层，浏览器预览直接读取这里的 PNG。
 
-仅验证互动逻辑可运行 `texlua reactions/tools/test.lua`。构建后加上 `--files` 可同时检查 304 张实际用到的手环图片的尺寸。网页测试可选，运行 `npm install --prefix .local playwright-core@1.66.1` 后执行 `node reactions/tools/test-preview.cjs`，使用本机 Edge。
+仅验证互动逻辑可运行 `texlua reactions/tools/test.lua`。构建后加上 `--files` 可同时检查 196 张实际用到的手环图片的尺寸。网页测试可选，运行 `npm install --prefix .local playwright-core@1.66.1` 后执行 `node reactions/tools/test-preview.cjs`，使用本机 Edge。
 
 ## 更新在线预览
 

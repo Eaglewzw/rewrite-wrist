@@ -72,9 +72,9 @@ local function advance(n)
 end
 local function check(d,ev,n)
  expect(96,200,"p"..d.."_"..n)
- assert(at(96,360).flags.hidden==(ev==0 or nil))
- if ev~=0 then
-  local suffix=(d==7 and ({A01="_A01",A05="_A05",A02="_A02",A03="_A03",S05="_S05",D06="_D06"})[n]) or ""
+ assert(at(96,360).flags.hidden==(d~=7 or ev==0 or nil))
+ if d==7 and ev~=0 then
+  local suffix=({A01="_A01",A05="_A05",A02="_A02",A03="_A03",S05="_S05",D06="_D06"})[n] or ""
   expect(96,360,"e"..d.."_"..ev..suffix)
  end
 end
@@ -224,11 +224,12 @@ io.open=function(name,action)
    close=function() return true end
  }
 end
-local function reload()
+local function reload(d)
+ d=d or 1
  items,subscriptions={},{}
- timeAt(1,10,15)
+ timeAt(d,10,15)
  dofile(base.."main.lua")
- subscriptions.dateWeek(1)
+ subscriptions.dateWeek(d%7)
 end
 local function probe(id)
  clicks(5,22);expect(96,360,"probe"..id)
@@ -249,6 +250,19 @@ io=nil
 clicks(5,22)
 io=hostIO
 expect(96,360,"probe4")
+-- Cold start on Saturday, then wake and cross into the Sunday caption path.
+reload(6)
+expect(96,20,"top");expect(96,450,"label6");check(6,0,0)
+clicks(1);check(6,1,1)
+clicks(2);check(6,14,14)
+clicks(2);check(6,15,15)
+advance(10);check(6,0,0)
+ScreenStateChangedCB("ON","OFF");ScreenStateChangedCB("OFF","ON")
+expect(96,20,"top");expect(96,450,"label6");check(6,0,0)
+subscriptions.systemStatusBattery(19);advance(1);check(6,16,16)
+subscriptions.dateWeek(0);check(7,0,0)
+shake();check(7,2,3)
+subscriptions.dateWeek(1);check(1,0,0)
 -- No delayed greeting after the end of a time window. A blocked greeting
 -- can still play during its window once the higher-priority reply finishes.
 for _,ending in ipairs({{10,0},{11,12},{13,0},{15,0},{19,0}}) do
@@ -279,5 +293,5 @@ for d = 1,31 do
 end
 local n = 0
 for _ in pairs(seen) do n=n+1 end
-assert(n==304,tostring(n))
-print("PASS: 126 reactions + 6 alternative captions, 10s expiry, gestures, time windows, cooldowns, sleep, battery, 10k, simulated storage, 1440 times, 31 days, 304 images")
+assert(n==196,tostring(n))
+print("PASS: 126 reactions + 6 alternative captions, 10s expiry, gestures, time windows, cooldowns, sleep, battery, 10k, simulated storage, 1440 times, 31 days, 196 images")

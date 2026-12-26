@@ -10,6 +10,10 @@ try {
     & "$dir\tools\pack-rle.ps1" -Source "$dir\assets" -Destination "$dir\app\lua"
     & texlua reactions/tools/test.lua --files
     if($LASTEXITCODE){ throw 'Test failed' }
+    $lua = Join-Path $dir 'app/lua'
+    if (@(Get-ChildItem -LiteralPath $lua -File).Count -gt 256) {
+        throw 'Too many Lua files. Mi Create can produce duplicate resource IDs.'
+    }
     $name='RewriteReact'
     $project=Join-Path $dir "$name.fprj"
     $output=Join-Path $dir 'output'
@@ -25,11 +29,7 @@ try {
     # Mi Create applies the nine-digit project ID after EasyFace finishes.
     [Text.Encoding]::ASCII.GetBytes($id).CopyTo($data,40)
     [IO.File]::WriteAllBytes($face,$data)
-    $payload=[Text.Encoding]::Latin1.GetString($data)
-    foreach($f in (Get-ChildItem "$dir\app\lua" -File)){
-        if(!$payload.Contains("lua/"+$f.Name) -or !$payload.Contains([Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($f.FullName)))){
-            throw ("Missing content: "+$f.Name)
-        }
-    }
+    & node "$dir\tools\verify-face.cjs" $face $lua
+    if($LASTEXITCODE){throw 'Invalid resource directory in compiled watch face'}
     "Verified $face ($($data.Length) bytes, id $id)"
 } finally {Pop-Location}

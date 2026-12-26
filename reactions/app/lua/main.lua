@@ -32,7 +32,7 @@ local sundayFrames = {{2,"A01","A05"},3,"W03","W10",3,4,5,{"W02","A02"},"B08","W
 local day, ready, active = 1, false, true
 local portrait = image("p1_0", 0, 106, 192, 280)
 local weekday = image("label1", 36, 435, 120, 30)
-local badge = image("e1_1", 10, 350, 172, 32)
+local badge = image("e7_1", 10, 350, 172, 32)
 badge:add_flag(lvgl.FLAG.HIDDEN)
 local untilTime, current = 0, 0
 local recent, priority = {}, {6,5,3,2,4,3,3,1,2,2,2,2,6,6,6,2,3,3,7}
@@ -66,13 +66,19 @@ local function react(event, cooldown, upgrade)
         (priority[current] > priority[event] or (key~=1 and priority[current]==priority[event])) then return false end
     if not upgrade then recent[key]=now end
     untilTime, current = now+displaySeconds, event
-    local pool = day == 7 and sundayFrames[event] or event
-    local frame = chooseFrame(pool, now)
-    -- The first pose uses the event line. Alternatives use their own pose ID.
-    local suffix = (type(pool)=="table" and frame~=pool[1]) and "_"..frame or ""
-    portrait:set {src = source("p"..day.."_"..frame)}
-    badge:set {src = source("e"..day.."_"..event..suffix)}
-    badge:clear_flag(lvgl.FLAG.HIDDEN)
+    if day == 7 then
+        -- Sunday can share a pose across events, with a different caption.
+        local pool = sundayFrames[event]
+        local frame = chooseFrame(pool, now)
+        local suffix = (type(pool)=="table" and frame~=pool[1]) and "_"..frame or ""
+        portrait:set {src = source("p7_"..frame)}
+        badge:set {src = source("e7_"..event..suffix)}
+        badge:clear_flag(lvgl.FLAG.HIDDEN)
+    else
+        -- The weekday portrait already includes the caption at y=244.
+        badge:add_flag(lvgl.FLAG.HIDDEN)
+        portrait:set {src = source("p"..day.."_"..event)}
+    end
     return true
 end
 local steps, walkedAt, battery, milestone
