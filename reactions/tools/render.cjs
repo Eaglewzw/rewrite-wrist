@@ -115,7 +115,8 @@ for(const {event,index,line} of sprites.filter(r=>r.line!==undefined)){
  badge('probe'+(i+1),t,i<3?'#85e8bf':'#ffb4cb'))
 require('./memories.cjs')({svg,img,star,colors,ink,white,gold,input,sprites,usedLines,
   output:(name,markup)=>write(path.join(dir,name+'.svg'),markup)})
-const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg')&&(!memoriesOnly||/^(goal|dot|end|s\d_)/.test(n)))
+require('./diagnostics.cjs')({svg,star,ink,output:(name,markup)=>write(path.join(dir,name+'.svg'),markup)})
+const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg')&&(!memoriesOnly||/^(goal|dot|end|s\d_|diag)/.test(n)))
 const commands=files.map(n=>'file-open:'+n+';export-filename:'+n.replace('.svg','.png')+';export-do;file-close').join('\n')
 execFileSync('inkscape',['--shell'],{cwd:dir,input:commands+'\nquit\n',timeout:120000,stdio:['pipe','ignore','inherit']})
 for(const f of files){const n=f.replace('.svg','.png');fs.copyFileSync(path.join(dir,n),assets+'/'+n)}

@@ -196,9 +196,9 @@ if arg[1]=="--probe" then
  SCRIPT_PATH="./"
  io.open=realOpen
  start()
- clicks(5,22)
+ clicks(5,22);advance(3)
  assert(at(96,360).src=="./probe"..arg[2]..".rle",at(96,360).src)
- clicks(5,22)
+ clicks(5,22);advance(3)
  assert(at(96,360).src=="./probe"..(arg[2]=="1" and "2" or "3")..".rle")
  print("PASS: host persistence status "..arg[2])
  return
@@ -223,7 +223,7 @@ for d=1,7 do
  expect(96,450,"label"..d)
  check(d,0,0)
  advance(1);lastsTen(4)
- tap(96,60,"short");tap(96,245,"swipe");frame("s"..d.."_1");advance(10);check(d,0,0)
+ tap(96,60,"short");tap(96,245,"swipe");advance(3);frame("s"..d.."_1");advance(10);check(d,0,0)
  tap(96,200,"short");lastsTen(1)
  shake();lastsTen(2)
  subscriptions.healthStepCount(10);advance(10);subscriptions.healthStepCount(32);lastsTen(3)
@@ -310,7 +310,7 @@ math.random=random
 -- Fresh Lua instances simulate relaunch without ever writing to the project.
 resetDisk()
 local function probe(id)
- clicks(5,22);overlay("probe"..id)
+ clicks(5,22);advance(3);overlay("probe"..id)
  advance(9);assert(not at(96,360).flags.hidden);advance(1);check(1,0,0)
 end
 reload();clicks(4,22);advance(3);clicks(1,22);assert(writes==0)
@@ -327,7 +327,7 @@ probe(4);assert(writes==1 and files[probeName]=="RW1")
 resetDisk()
 reload()
 io=nil
-clicks(5,22)
+clicks(5,22);advance(3)
 io=hostIO
 expect(96,360,"probe4")
 -- Cold start on Saturday, then wake and cross into the Sunday caption path.
@@ -517,7 +517,7 @@ timeAt(10);subscriptions.healthStepProgress(100);ScreenStateChangedCB("OFF","ON"
 progress(4);assert(writes==2 and files[B]:sub(1,10)=="M120261221")
 resetDisk();reload(3);timeAt(4);clicks(1);progress(8);check(4,1,1)
 timeAt(5);clicks(2,450);progress(24);overlay("goal5")
-timeAt(6);clicks(1,22);frame("s6_1")
+timeAt(6);clicks(1,22);advance(3);frame("s6_1")
 timeAt(7);clicks(1);progress(88);check(7,1,2)
 timeAt(8);shake();check(1,2,2);progress(0)
 
@@ -616,9 +616,14 @@ io=hostIO
 resetDisk()
 for d=1,7 do
     reload(d)
-    for i=1,3 do clicks(1,22);frame("s"..d.."_"..i) end
-    clicks(1,22);frame("s"..d.."_"..(d==7 and 4 or 1))
-    clicks(1,22);overlay(d==1 and "probe1" or "probe3");progress(0)
+    for i=1,3 do
+        clicks(1,22);advance(2);check(d,0,0)
+        advance(1);frame("s"..d.."_"..i);advance(10)
+    end
+    clicks(4,22);advance(2);check(d,0,0);advance(1)
+    if d==7 then frame("s7_4");advance(10) else check(d,0,0) end
+    clicks(5,22);advance(2);check(d,0,0)
+    advance(1);overlay(d==1 and "probe1" or "probe3");progress(0)
 end
 assert(writes==1 and files[probeName]=="RW1")
 local function conditions(code,celsius,unit,connected)
@@ -669,7 +674,7 @@ end
 hiddenChannels={weatherCurrentWeather=true,weatherCurrentTemperature=true,weatherTemperatureUnit=true,
                 systemStatusBluetooth=true,healthExerciseDuration=true,healthStandCount=true}
 resetDisk();reload(5);advance(1);check(5,0,0)
-clicks(1,22);frame("s5_1");clicks(2,450);progress(16)
+clicks(1,22);advance(3);frame("s5_1");clicks(2,450);progress(16)
 reload(6);subscriptions.healthStepCount(3000);progress(48)
 hiddenChannels={}
 
@@ -703,6 +708,31 @@ for i,md in ipairs({129,217,206,126,213,203,123,211,131,219,208,128,215,204,124,
     finalCard(d,"s"..d.."_6")
 end
 local beyond=localDay(2041,2,12);advance(1);check(beyond,0,0)
+-- The cooldown is measured from a real display, not a fixed wall-clock
+-- slot. Sleep skips missed intervals. An explicit replay is always allowed.
+for _,date in ipairs({{12,25,5},{2,6,6},{2,14,7}}) do
+    now=moment(2027,date[1],date[2],1,15)
+    start()
+    local d=tonumber(hostDate("%w",now));if d==0 then d=7 end
+    local name="s"..d.."_"..date[3]
+    advance(0);frame(name);advance(7199);check(d,0,0)
+    advance(1);frame(name);advance(10);check(d,0,0)
+    ScreenStateChangedCB("ON","OFF");advance(12*3600)
+    ScreenStateChangedCB("OFF","ON");frame(name)
+    advance(10);check(d,0,0)
+    advance(24*3600);check(d%7+1,0,0)
+end
+now=moment(2027,2,14,1,1);start();advance(0);frame("s7_7")
+advance(7100);clicks(2);frame("s7_7");advance(100);frame("end1")
+advance(10);check(7,0,0)
+advance(7090);frame("s7_7")
+-- Calendar fallback for firmware without the combined date format.
+os.date=function(fmt,t)
+    if fmt=="%Y%m%d" then error("unsupported format") end
+    return hostDate(fmt,t)
+end
+localDay(2027,2,6);advance(1);frame("s6_6")
+os.date=hostDate
 -- Both the first display and subsequent replays must use the same card,
 -- regardless of how the underlying tap reactions are randomized.
 for _,date in ipairs({{2027,2,6,6},{2034,2,19,7}}) do
@@ -738,15 +768,146 @@ assert(writes==1)
 resetDisk();assert(localDay(2030,2,14)==4)
 advance(1);frame("s4_7");advance(10);clicks(2);frame("s4_7");progress(8)
 resetDisk();reload(4);clicks(2);check(4,1,1)
+-- A valid reading arrives before sleep but has not yet been shown. An
+-- unchanged connection must not allow it to trigger two hours later.
+reload(6,1,1);subscriptions.systemStatusBluetooth(1);subscriptions.weatherCurrentWeather(8)
+ScreenStateChangedCB("ON","OFF");advance(7200);ScreenStateChangedCB("OFF","ON")
+advance(1);check(6,0,0);advance(10);check(6,0,0)
+clicks(7,22);frame("diag");expect(108,212,"diagOld");clicks(1)
+subscriptions.weatherCurrentWeather(8);advance(1);frame("s6_1")
+-- A reading may also arrive during sleep. Refreshing just one of the two
+-- channels must never extend the other one's lifetime.
+for _,age in ipairs({3599,3600,7200}) do
+    reload(6,1,1);subscriptions.systemStatusBluetooth(1)
+    ScreenStateChangedCB("ON","OFF");subscriptions.weatherCurrentWeather(8)
+    advance(age);ScreenStateChangedCB("OFF","ON")
+    if age<3600 then frame("s6_1") else
+        check(6,0,0);subscriptions.weatherCurrentWeather(8);advance(1);frame("s6_1")
+    end
+end
+for _,renew in ipairs({true,false}) do
+    reload(6,1,1);subscriptions.systemStatusBluetooth(1);subscriptions.weatherTemperatureUnit(0)
+    subscriptions.weatherCurrentWeather(0);subscriptions.weatherCurrentTemperature(38)
+    now=now+3600
+    if renew then subscriptions.weatherCurrentWeather(0) else subscriptions.weatherCurrentTemperature(37) end
+    advance(0);check(6,0,0)
+    if renew then subscriptions.weatherCurrentTemperature(35) else subscriptions.weatherCurrentWeather(2) end
+    advance(1);frame("s6_3")
+end
+reload(6);subscriptions.systemStatusBluetooth(1);subscriptions.weatherCurrentWeather(7)
+advance(-30);advance(31);check(6,0,0)
+-- Seven Key taps never write to disk. Dynamic sprites are passive, reusable
+-- and hidden on exit. Check every readout, including overlapping holidays.
+-- Test each prefix, not just the final frame. A queued automatic reaction,
+-- shake or timeout must not change the portrait before the diagnostic.
+local function directDiagnostic()
+    local pic=at(96,200).src
+    local caption=at(96,360)
+    local src,hidden=caption.src,caption.flags.hidden
+    local before=writes
+    for i=1,6 do
+        clicks(1,22)
+        if i==2 or i==5 then advance(1) end
+        if i==3 then
+            subscriptions.systemStatusBluetooth(1)
+            subscriptions.weatherCurrentWeather(8)
+            subscriptions.healthHeartRate(120)
+            shake()
+        end
+        assert(at(96,200).src==pic and caption.flags.hidden==hidden and caption.src==src,
+            "Key prefix "..i.." interrupted "..pic)
+    end
+    clicks(1,22);frame("diag");clicks(4,22);advance(4);frame("diag")
+    assert(writes==before and not files[probeName])
+    clicks(1);check(tonumber(hostDate("%w",now))==0 and 7 or tonumber(hostDate("%w",now)),0,0)
+end
+resetDisk()
+for d=1,7 do
+    reload(d);directDiagnostic()
+    -- The seven taps must leave the first weather preview untouched.
+    clicks(1,22);advance(3);frame("s"..d.."_1")
+    advance(9);directDiagnostic()
+    reload(d);clicks(1,450);advance(9);directDiagnostic()
+    reload(d);clicks(1);advance(9);directDiagnostic()
+end
+localDay(2027,2,14);advance(1);frame("s7_7");directDiagnostic()
+-- All storage badges, including failed probes, can lead straight to the
+-- diagnostic. No extra write or intermediate frame is allowed.
+for id=1,5 do
+    resetDisk();reload(7)
+    if id==2 then clicks(5,22);advance(3)
+    elseif id==3 then files[probeName]="RW1"
+    elseif id==4 then mode="denied"
+    elseif id==5 then files[probeName]="bad" end
+    clicks(5,22);advance(3);overlay("probe"..id)
+    local n=writes
+    for i=1,6 do clicks(1,22);overlay("probe"..id) end
+    clicks(1,22);frame("diag");advance(3)
+    for i=1,7 do clicks(1,22);frame("diag") end
+    advance(8);frame("diag");assert(writes==n)
+end
+resetDisk()
+reload(7)
+for _,n in ipairs({2,3,6}) do clicks(n,22);advance(4);check(7,0,0) end
+clicks(1,22);cycle();advance(4);check(7,0,0)
+clicks(1,22);clicks(1,450);advance(4);frame("end1")
+reload(7)
+-- A tick on a whole-second boundary must not commit a partial probe.
+clicks(2,22);advance(1);clicks(2,22);advance(1);clicks(1,22);advance(1)
+check(7,0,0);clicks(2,22);frame("diag");assert(not files[probeName])
+resetDisk();reload(6);clicks(5,22);advance(2);assert(writes==0)
+clicks(2,22);frame("diag");expect(108,181,"diagNA");assert(writes==0)
+local function visible(x,y,name)
+    local obj=at(x,y+106)
+    assert(not obj.flags.hidden and not obj.flags.tap)
+    expect(x,y+106,name)
+end
+local function number(right,y,s)
+    for i=1,#s do
+        local ch=s:sub(i,i)
+        visible(right-11*(#s-i+1),y,ch=="-" and "diagDash" or "diag"..ch)
+    end
+end
+number(173,43,"2026-12-19");number(173,105,"--")
+conditions(301,-12,0,1);visible(107,74,"diagOn")
+number(173,105,"301");number(149,136,"-12");visible(149,136,"diagC")
+number(145,167,"10");number(173,167,"15")
+conditions(8,-48,0,1);number(173,105,"8");number(149,136,"-48")
+conditions(99,38,1,1);number(173,105,"99");number(149,136,"100");visible(149,136,"diagF")
+subscriptions.systemStatusBluetooth(0);advance(1)
+visible(107,74,"diagOff");number(173,105,"--");number(149,136,"--")
+advance(5);frame("diag");advance(1);check(6,0,0);assert(writes==0)
+for _,v in ipairs(items) do if v.src:find("diag") then assert(v.flags.hidden) end end
+local widgets=#items
+for _,y in ipairs({22,200,450}) do
+    clicks(7,22);frame("diag")
+    if y==22 then clicks(3,22);frame("diag");advance(2) end
+    clicks(1,y)
+    if y==22 then advance(3) end
+    check(6,0,0)
+end
+assert(#items==widgets and writes==0)
+clicks(6,22);advance(3);assert(writes==0)
+clicks(5,22);cycle();advance(3);assert(writes==0)
+clicks(7,22);cycle();check(6,0,0)
+subscriptions.systemStatusBluetooth(1);subscriptions.weatherCurrentWeather(8);subscriptions.weatherCurrentTemperature(4)
+advance(3600);clicks(7,22);visible(107,105,"diagOld");visible(107,136,"diagOld")
+subscriptions.weatherCurrentWeather(6);advance(1);number(173,105,"6");visible(107,136,"diagOld")
+for _,date in ipairs({{2,17,5},{12,25,2},{2,14,8},{10,3,0}}) do
+    localDay(2026,date[1],date[2]);advance(1);advance(10);clicks(7,22)
+    for i=0,3 do visible(22+i%2*76,211+math.floor(i/2)*28,"dot"..math.floor(date[3]/2^i)%2) end
+end
 io.open=realOpen
 math.random=random
 local n = 0
 for _ in pairs(seen) do n=n+1 end
 -- No Friday falls on Lunar New Year during 2025–2040. Check the reserved
 -- Friday frame explicitly, without simulating an impossible weekday.
-assert(n==233,tostring(n))
+assert(n==251,tostring(n))
 checkImage(base.."s5_6.rle",192,280)
 print("PASS: 126 reactions + 6 alternatives, 10s expiry, gestures, schedules, cooldowns, sleep, battery, 10k, 1440 times, 31 days")
 print("PASS: 7 weekly goals, 0–7 marks, 4 endings, local week rollover, storage failures, birthdays, holidays, weather, Valentine's replay")
 print("PASS: fixed weekend Lunar New Year cards, double tap, 10s hold and Sunday ending")
-if arg[1]=="--files" then print("PASS: 234 RLE dimensions (233 triggered + 1 reserved)") end
+print("PASS: 60-minute expiry, 2-hour holidays, 7-tap diagnostics, isolated 5-tap storage probe")
+print("PASS: direct diagnostics on all 7 days, no intermediate weather, anniversary, probe or sensor card")
+if arg[1]=="--files" then print("PASS: 252 RLE dimensions (251 triggered + 1 reserved)") end

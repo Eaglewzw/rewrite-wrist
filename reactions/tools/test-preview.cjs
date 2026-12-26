@@ -104,9 +104,29 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await page.goto(url+'?panel=week#fri')
  assert(await page.locator('#week').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周五')
- await page.goto(url+'?v=0.5.1&panel=seasons#tue')
+ await page.goto(url+'?v=0.5.2&panel=seasons#tue')
  assert(await page.locator('#seasons').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周二')
+ // The overlay should use the selected weekday and consume the exit tap.
+ await page.clock.setSystemTime(new Date(2026,1,17,10,8))
+ for(let i=0;i<6;i++){
+  await press('key');await page.clock.fastForward(400)
+  await frame('p2_0')
+ }
+ await press('key')
+ await frame('diag');await lights(0)
+ assert.match(await page.locator('#tap').getAttribute('aria-label'),/2026-02-17.*天气码8.*生日，春节/)
+ assert.deepEqual(await page.evaluate(()=>diagnosticLayers.slice(-4).map(im=>im.getAttribute('src'))),
+  [1,0,1,0].map(n=>'assets/dot'+n+'.png'))
+ await press('key');await press('key');await frame('diag')
+ await page.clock.fastForward(9999);await frame('diag')
+ await page.clock.fastForward(1);await frame('p2_0')
+ assert.equal(await page.evaluate(()=>diagnosticLayers.length),0)
+ assert.equal(await page.locator('#tap').getAttribute('aria-label'),'和角色打招呼')
+ await page.clock.setSystemTime(new Date(2026,11,15,10,8,0))
+ await page.goto(url+'?panel=seasons&scene=diagnostics#sun')
+ await frame('diag');await touch(1);await frame('p7_0');await lights(0)
+ assert.equal(await page.evaluate(()=>diagnosticLayers.length),0)
  await page.goto(url+'#sun')
  assert.equal(await page.locator('header a').getAttribute('href'),'output/RewriteReact.face')
  assert.deepEqual(await page.locator('#groups button:visible').allTextContents(),['日常互动','一日作息','状态提醒'])
@@ -195,19 +215,26 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  }
  await press('more');await choose(0)
  for(const n of [1,2,3,1]){
-  await press('key');await frame('s1_'+n)
+  const previous=await portrait()
+  await press('key');await page.clock.fastForward(2999)
+  assert.equal(await portrait(),previous)
+  await page.clock.fastForward(1);await frame('s1_'+n)
  }
  await choose(1);await frame('s2_1')
  await page.clock.fastForward(10000);await choose(6)
  for(const n of [1,2,3,4]){
-  await press('key');await frame('s7_'+n)
+  const previous=await portrait()
+  for(let i=0;i<(n===4?4:1);i++){
+   await press('key');assert.equal(await portrait(),previous)
+  }
+  await page.clock.fastForward(3000);await frame('s7_'+n)
  }
  await lights(0)
  await press('memories')
  await choose(3);await press('goal')
  await choose(5);await press('goal');await lights(40)
  await choose(6);await press('goal');await lights(104)
- await page.clock.fastForward(3000);await press('key');await frame('s7_1')
+ await page.clock.fastForward(3000);await press('key');await page.clock.fastForward(3000);await frame('s7_1')
  await page.clock.fastForward(9999);await frame('s7_1')
  await page.clock.fastForward(1);await frame('end2')
  await page.reload();await lights(104)
@@ -273,7 +300,71 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await press('more');await press('goal');await lights(4)
  assert.match(await page.locator('#saved').textContent(),/仅本页/)
  await press('reset');await lights(0)
+ // Check each prefix in every tab, portrait variant, goal and ending.
+ // Include the previous panel and preview cursor as well as image URLs.
+ await page.goto(url+'?keys=all#sun')
+ const direct=await page.evaluate(async()=>{
+  let count=0
+  const variants=new Set()
+  const state=()=>[panel,group,selected,occasion,weather,mask,$('#portrait').src,badge.src,badge.hidden,$('#count').textContent].join('|')
+  const decoded=()=>Promise.all(Array.from(document.images).filter(im=>im.src).map(im=>im.decode()))
+  async function verify(){
+   await decoded()
+   const before=state(),previous=panel,oldWeather=weather
+   for(let k=1;k<=6;k++){
+    $('#key').click()
+    if(state()!==before)throw Error('Unexpected screen on tap '+k+' from '+before)
+   }
+   $('#key').click()
+   await decoded()
+   if(!diagnosticLayers.length||$('#portrait').getAttribute('src')!==asset('diag')||
+      panel!==previous||weather!==oldWeather)throw Error('Indirect diagnostic from '+before)
+   count++
+   tap.click()
+  }
+  const original=Math.random
+  try{
+   for(let d=0;d<7;d++){
+    setDay(d)
+    switchPanel('tray')
+    for(let g=0;g<3;g++){category(g);show();await verify()}
+    for(let i=0;i<18;i++){
+     const choices=[poses[d][i]].flat()
+     for(let j=0;j<choices.length;j++){
+      Math.random=()=>(j+0.5)/choices.length
+      show(i);variants.add(badge.src);await verify()
+     }
+    }
+    switchPanel('week');show();await verify()
+    if(d<6){showGoal();await verify()}
+    else for(const n of [0,3,6,7]){playEnding(n);await verify()}
+    switchPanel('seasons');show();await verify()
+    for(let i=0;i<7;i++){showOccasion(i);await verify()}
+   }
+  }finally{Math.random=original}
+  return [count,variants.size]
+ })
+ assert.deepEqual(direct,[226,132])
+ await ready()
+ await page.goto(url+'?keys=expiry#sun')
+ await group(0);await click(0);await ready()
+ const held=await portrait()
+ await page.clock.fastForward(9500)
+ for(let i=0;i<6;i++){
+  await press('key');await page.clock.fastForward(350)
+  assert.equal(await portrait(),held)
+  assert(await page.locator('#tray').isVisible())
+ }
+ await press('key');await frame('diag')
+ await page.clock.fastForward(4000);await frame('diag')
+ for(let i=0;i<7;i++){await press('key');await frame('diag')}
+ await page.clock.fastForward(8000);await frame('diag')
+ await touch(1);await frame('p7_0')
+ await press('key');await choose(2);await page.clock.fastForward(4000)
+ await frame('p3_0')
+ assert(await page.locator('#tray').isVisible())
  assert.deepStrictEqual(errors,[])
+ console.log('PASS: 226 direct seven-tap diagnostic paths, delayed single tap, held frame, cancelled tap and trailing taps')
  console.log('PASS: 126 preview cases + 6 alternatives with captions, images, sample times, expiry, taps, midnight, 7 viewport widths')
  console.log('PASS: 7 memory tasks, 8 scores, 4 endings, 49 weather and holiday cards, fixed Lunar New Year scenes and gesture replay, 8 responsive widths, reset and storage fallback')
  }finally{await browser.close()}

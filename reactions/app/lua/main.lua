@@ -115,11 +115,16 @@ local function remember()
     return true
 end
 local untilTime, current = 0, 0
-local recent, priority = {}, {6,5,3,2,4,3,3,1,2,2,2,2,6,6,6,2,3,3,7,5}
+local recent, priority = {}, {6,5,3,2,4,3,3,1,2,2,2,2,6,6,6,2,3,3,7,5,8}
 local shown, taps, logoTaps = {}, 0, 0
-local tapStart, logoStart = 0, 0
+local tapStart, logoStart, logoLast = 0, 0, 0
 local fridayTap, pendingEnding, previewWeather
+local diagnostics = {}
 local function normal()
+    if current==21 then
+        for _,item in ipairs(diagnostics) do item.obj:add_flag(lvgl.FLAG.HIDDEN) end
+        diagnostics.key=nil
+    end
     untilTime, current = 0, 0
     badge:add_flag(lvgl.FLAG.HIDDEN)
     portrait:set {src = source("p"..day.."_0")}
@@ -155,7 +160,7 @@ local function chooseFrame(frame, now)
     return frame[math.random(#frame)]
 end
 local function react(event, cooldown, upgrade)
-    if not ready or not active then return false end
+    if not ready or not active or current==21 or logoTaps>0 then return false end
     local now = os.time()
     -- The first tap starts the five-second gate. An accepted gesture can
     -- upgrade on taps three and five, plus tap two on Valentine's Day.
@@ -177,17 +182,32 @@ local heartZone, energy = 0, nil
 local alarmHour, alarmMinute, targetMinute
 local hasStepProgress, fallbackAt
 local today, lastTick, lastMinute, birthday, holiday, springWeekend
+local holidayAt
 local connected, weather, temperature, unit, weatherDelay
+local weatherAt,temperatureAt
+local function clearWeather()
+    weather,temperature,weatherAt,temperatureAt,weatherDelay=nil,nil,nil,nil,nil
+end
+-- No observation timestamp is exposed. Bound the age of each local reading
+-- independently, even when the other channel keeps sending notifications.
+local function fresh(at,now)
+    return at and now>=at and now-at<3600
+end
 local birthdays={["0502"]=1,["0726"]=2,["0824"]=3,["0217"]=4,["0618"]=5,["1223"]=6}
 -- Lunar New Year, 2025 through 2040 inclusive. No recurrence guess beyond it.
 local newYear={129,217,206,126,213,203,123,211,131,219,208,128,215,204,124,212}
-local function showHoliday(kind)
-    card("s"..day.."_"..kind)
-    if holiday==kind then holiday=nil end
+local function showHoliday(now)
+    card("s"..day.."_"..holiday)
+    holidayAt=now
 end
 local function dateKey(now)
     local ok,key=pcall(os.date,"%Y%m%d",now)
-    if ok and type(key)=="string" and #key==8 and tonumber(key) then return key end
+    if ok and type(key)=="string" and #key==8 and key:match("^%d+$") then return key end
+    local valid,t=pcall(os.date,"*t",now)
+    if valid and type(t)=="table" and type(t.year)=="number" and
+        type(t.month)=="number" and type(t.day)=="number" then
+        return string.format("%04d%02d%02d",t.year,t.month,t.day)
+    end
 end
 local function changeDay(d,now,date,conflict)
     if ready and d==day and date==today then return end
@@ -205,7 +225,8 @@ local function changeDay(d,now,date,conflict)
     local spring=date and newYear[tonumber(date:sub(1,4))-2024]==tonumber(md)
     springWeekend=spring and (d==6 or d==7)
     holiday=md=="1225" and 5 or spring and 6 or md=="0214" and 7 or nil
-    weather,temperature=nil,nil
+    holidayAt=nil
+    clearWeather()
     day, ready, recent = d, true, {}
     steps, walkedAt, shown, milestone, taps, logoTaps = nil, nil, {}, false, 0, 0
     heartZone, energy, targetMinute = 0, nil, nil
@@ -252,6 +273,7 @@ portrait:onevent(lvgl.EVENT.SHORT_CLICKED, function()
     local now=os.time()
     if not active or not checkDate(now) then return end
     logoTaps,fridayTap=0,nil
+    if current==21 then normal(); return end
     if taps==0 or now<tapStart or now-tapStart>=3 then
         taps=0
         if react(tonumber(os.date("%H",now))<6 and 13 or 1,5) then
@@ -263,8 +285,7 @@ portrait:onevent(lvgl.EVENT.SHORT_CLICKED, function()
     else
         taps=taps+1
         if taps==2 then
-            if springWeekend then showHoliday(6)
-            elseif today and today:sub(5)=="0214" then showHoliday(7) end
+            if springWeekend or holiday==7 then showHoliday(now) end
         end
         if taps==3 then react(14,5,true) end
         if taps==5 then react(15,5,true); taps=0 end
@@ -277,6 +298,7 @@ weekday:onevent(lvgl.EVENT.SHORT_CLICKED,function()
     local now=os.time()
     if not active or not checkDate(now) then return end
     taps,logoTaps=0,0
+    if current==21 then normal(); return end
     if day==7 then ending(); return end
     if day==5 then
         if fridayTap and now>=fridayTap and now-fridayTap<3 then
@@ -320,24 +342,101 @@ local function probe()
     if not ok or not result or not closed or read()~=2 then return 4 end
     return 1
 end
+-- Diagnostics use the same tiny bitmap font as the preview, without a
+-- dependency on firmware text widgets. Reuse this pool on subsequent visits.
+local function drawDiagnostics(now)
+    local codeOK,tempOK=fresh(weatherAt,now),fresh(temperatureAt,now)
+    local bt=connected==true and "On" or connected==false and "Off" or "NA"
+    local code=codeOK and string.format("%d",weather) or weatherAt and "old" or "--"
+    local degrees="--"
+    if tempOK then
+        local t=unit==1 and temperature*1.8+32 or temperature
+        degrees=string.format("%d",math.floor(t+0.5))
+    elseif temperatureAt then degrees="old" end
+    local key=bt.."/"..code.."/"..degrees.."/"..(unit or "-").."/"..(weatherAt or "-")
+    if diagnostics.key==key then return end
+    local count=0
+    local function put(name,x,y,w,h)
+        count=count+1
+        local item=diagnostics[count]
+        if not item then
+            item={obj=image(name,x,y+106,w,h)}
+            diagnostics[count]=item
+        else
+            item.obj:set {src=source(name),x=x,y=y+106,w=w,h=h}
+            item.obj:clear_flag(lvgl.FLAG.HIDDEN)
+        end
+    end
+    local function digits(s,right,y)
+        if s=="old" then put("diagOld",right-66,y,66,22); return end
+        for i=1,#s do
+            local ch=s:sub(i,i)
+            put(ch=="-" and "diagDash" or "diag"..ch,right-(#s-i+1)*11,y,11,22)
+        end
+    end
+    local d=today or "--------"
+    digits(d:sub(1,4).."-"..d:sub(5,6).."-"..d:sub(7),173,43)
+    put("diag"..bt,107,74,66,22)
+    digits(code,173,105)
+    if degrees=="old" or (not tempOK and unit==nil) then
+        digits(degrees,173,136)
+    else
+        digits(degrees,149,136)
+        if unit~=nil then put(unit==0 and "diagC" or "diagF",149,136,24,22)
+        else digits("--",173,136) end
+    end
+    digits(weatherAt and os.date("%H",weatherAt) or "--",145,167)
+    digits(weatherAt and os.date("%M",weatherAt) or "--",173,167)
+    for i=0,3 do
+        local lit=(i==0 and today and birthdays[today:sub(5)]) or holiday==4+i
+        put(lit and "dot1" or "dot0",22+i%2*76,211+math.floor(i/2)*28,10,10)
+    end
+    for i=count+1,#diagnostics do diagnostics[i].obj:add_flag(lvgl.FLAG.HIDDEN) end
+    diagnostics.key=key
+end
+-- Shorter gestures are prefixes of the seven-tap diagnostic. Only commit
+-- them once the window closes. Whole-second clocks can reach the boundary
+-- early, so don't split a continuous burst while taps are still arriving.
+local function finishLogo(now)
+    if logoTaps==0 then return end
+    if now<logoLast then logoTaps=0; return end
+    if now-logoStart<3 or now-logoLast<2 then return end
+    local count=logoTaps
+    logoTaps=0
+    if current==21 then
+        if count==1 then normal() end
+    elseif count==1 then
+        previewWeather=previewWeather%3+1
+        card("s"..day.."_"..previewWeather)
+    elseif day==7 and count==4 then
+        -- Manual anniversary only. Kagari has no published birthday.
+        card("s7_4")
+    elseif count==5 then
+        local ok,status=pcall(probe)
+        card("probe"..(ok and status or 4),true,true)
+    end
+end
 logo:add_flag(lvgl.FLAG.CLICKABLE)
 logo:add_flag(lvgl.FLAG.EVENT_BUBBLE)
 logo:onevent(lvgl.EVENT.SHORT_CLICKED,function()
     local now=os.time()
     if not active or not checkDate(now) then return end
     taps,fridayTap=0,nil
-    if logoTaps==0 or now<logoStart or now-logoStart>=3 then logoStart,logoTaps=now,0 end
+    -- Ignore extra taps in the original burst. A new burst on the
+    -- diagnostic itself must also wait before treating one tap as exit.
+    if current==21 and logoTaps==0 and now>=logoLast and now-logoLast<2 then
+        logoLast=now
+        return
+    end
+    finishLogo(now)
+    if logoTaps==0 then logoStart=now end
+    logoLast=now
     logoTaps=logoTaps+1
-    if logoTaps==5 then
+    if logoTaps==7 then
         logoTaps=0
-        local ok,status=pcall(probe)
-        card("probe"..(ok and status or 4),true,true)
-    elseif day==7 and logoTaps==4 then
-        -- Manual anniversary only. Kagari has no published birthday.
-        card("s7_4")
-    else
-        previewWeather=previewWeather%3+1
-        card("s"..day.."_"..previewWeather)
+        card("diag")
+        current=21
+        drawDiagnostics(now)
     end
 end)
 
@@ -397,21 +496,29 @@ listen("systemStatusBattery",0,100,function(n) battery=n end)
 -- nil means the initial Bluetooth notification is pending. A confirmed
 -- disconnect invalidates both readings until new data arrives after reconnect.
 listen("systemStatusBluetooth",0,1,function(n)
-    connected=n==1
-    if not connected then weather,temperature=nil,nil end
+    if n==1 then connected=true; return end
+    if n==0 then connected=false else connected="invalid" end
+    clearWeather()
 end,true)
-listen("weatherCurrentWeather",0,999,function(n)
-    if connected~=false then weather,weatherDelay=n,nil end
+listen("weatherCurrentWeather",0,999,function(n,now)
+    if connected==nil or connected==true then
+        if n and n~=math.floor(n) then n=nil end
+        weather,weatherAt,weatherDelay=n,n and now,nil
+    end
 end,true)
-listen("weatherCurrentTemperature",-70,60,function(n) if connected~=false then temperature=n end end,true)
-listen("weatherTemperatureUnit",0,1,function(n) unit=n end,true)
+listen("weatherCurrentTemperature",-70,60,function(n,now)
+    if connected==nil or connected==true then temperature,temperatureAt=n,n and now end
+end,true)
+listen("weatherTemperatureUnit",0,1,function(n)
+    unit=(n==0 or n==1) and n or nil
+end,true)
 local mildCodes={[0]=true,[1]=true,[2]=true,[18]=true,[20]=true,[29]=true,[30]=true,[53]=true}
 local function weatherEvent(now)
     local n=weather
-    if not connected or not n or n~=math.floor(n) or (weatherDelay and now<weatherDelay) then return end
+    if connected~=true or not fresh(weatherAt,now) or (weatherDelay and now<weatherDelay) then return end
     if n==3 or n==4 or (n>=7 and n<=10) or n==19 or n==301 then return 1 end
     if n==6 or (n>=13 and n<=17) or n==33 then return 2 end
-    if mildCodes[n] and unit==0 and temperature and temperature>=35 then return 3 end
+    if mildCodes[n] and unit==0 and fresh(temperatureAt,now) and temperature>=35 then return 3 end
 end
 -- The two alarm channels describe a scheduled time, not an alarm-ringing event.
 listen("AppAlarmHour",0,23,function(n) alarmHour=n end)
@@ -433,12 +540,19 @@ local function tick()
     if not lastTick or now<lastTick or now-lastTick>60 or minute<lastMinute then
         if not checkDate(now) then return end
     end
+    if (weatherAt and now<weatherAt) or (temperatureAt and now<temperatureAt)
+        or (lastTick and now<lastTick) then clearWeather() end
     lastTick,lastMinute=now,minute
     if day==1 and hour>=6 and hour<10 then remember() end
     if day==3 and fallbackAt and now>=fallbackAt then
         fallbackAt=nil
         remember()
     end
+    finishLogo(now)
+    -- Keep the visible card stable even if a scheduled event, a weather
+    -- callback or the previous card's timeout falls inside the gesture.
+    if logoTaps>0 then return end
+    if current==21 and now<untilTime then drawDiagnostics(now); return end
     if current~=0 and now>=untilTime then normal() end
     if current==0 and pendingEnding then ending(); return end
     if not targetMinute or minute<targetMinute or minute>targetMinute+1 then
@@ -457,8 +571,8 @@ local function tick()
         birthday=nil
         return
     end
-    if holiday then
-        showHoliday(holiday)
+    if holiday and (not holidayAt or now-holidayAt>=7200) then
+        showHoliday(now)
         return
     end
     local scene=weatherEvent(now)
