@@ -78,15 +78,8 @@ local function check(d,ev,n)
   expect(96,360,"e"..d.."_"..ev..suffix)
  end
 end
-local expected={
- {4,7,6,2,1,5,3,1,6,5,3,2,1,4,7,5,2,6},
- {2,3,4,1,3,5,2,5,4,2,1,2,5,3,5,4,1,2},
- {1,2,3,4,5,6,7,8,8,7,3,4,1,6,2,5,7,4},
- {3,1,5,2,1,4,5,3,2,5,3,5,4,4,1,1,3,5},
- {2,4,1,5,3,3,5,4,1,5,1,5,4,4,2,5,1,3},
- {2,4,1,3,4,5,3,5,3,5,1,2,5,4,5,4,3,2},
- {2,3,"W03","W10",3,4,5,"W02","B08","W07","W09","B01","P13","R04","R05","A06",1,"R06"}
-}
+local sunday={2,3,"W03","W10",3,4,5,"W02","B08","W07","W09","B01","P13","R04","R05","A06",1,"R06"}
+local function expected(d,e) return d==7 and sunday[e] or e end
 -- First run with the first choice, then force the other six Sunday poses.
 local random, choice = math.random, 1
 math.random=function(n) assert((n==2 or n==3) and choice<=n); return choice end
@@ -94,7 +87,7 @@ local function shake()
  for _,n in ipairs({1,2.5,1,1,2.3,1}) do motion(nil,0,{{x=0,y=0,z=n}}) end
 end
 for d=1,7 do
- local function reaction(e) check(d,e,expected[d][e]) end
+ local function reaction(e) check(d,e,expected(d,e)) end
  local function lastsTen(e)
   reaction(e)
   advance(5);reaction(e)
@@ -158,7 +151,7 @@ local function timeAt(d,h,m,s)
  now=makeTime{year=2026,month=12,day=13+d,hour=h,min=m,sec=s or 0}
 end
 for d=1,7 do
- local function checkEvent(e) check(d,e,expected[d][e]) end
+ local function checkEvent(e) check(d,e,expected(d,e)) end
  local function idle() check(d,0,0) end
  local function ten(e)
   checkEvent(e);advance(9);checkEvent(e);advance(1);idle()
@@ -247,7 +240,7 @@ reload();probe(3);assert(writes==1)
 marker="bad";probe(5);assert(writes==1)
 marker=nil
 for _,failure in ipairs({"denied","error","full"}) do
- mode=failure;reload();probe(4);clicks(1);check(1,1,4)
+ mode=failure;reload();probe(4);clicks(1);check(1,1,1)
 end
 io.open=realOpen
 reload()
@@ -261,8 +254,8 @@ expect(96,360,"probe4")
 for _,ending in ipairs({{10,0},{11,12},{13,0},{15,0},{19,0}}) do
  reload();timeAt(1,ending[1],ending[2]);advance(0);check(1,0,0)
 end
-reload();timeAt(1,11,29,58);clicks(1);advance(2);check(1,1,4)
-advance(8);check(1,9,6)
+reload();timeAt(1,11,29,58);clicks(1);advance(2);check(1,1,1)
+advance(8);check(1,9,9)
 reload()
 for m = 0,1439 do
     local hh, mm = m//60, m%60
@@ -286,5 +279,5 @@ for d = 1,31 do
 end
 local n = 0
 for _ in pairs(seen) do n=n+1 end
-assert(n==231,tostring(n))
-print("PASS: 126 reactions + 6 alternative captions, 10s expiry, gestures, time windows, cooldowns, sleep, battery, 10k, simulated storage, 1440 times, 31 days, 231 images")
+assert(n==304,tostring(n))
+print("PASS: 126 reactions + 6 alternative captions, 10s expiry, gestures, time windows, cooldowns, sleep, battery, 10k, simulated storage, 1440 times, 31 days, 304 images")

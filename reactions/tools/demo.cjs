@@ -16,10 +16,13 @@ async function capture(){
   const groups=['日常互动','一日作息','状态提醒']
   assert.deepEqual(await page.locator('#groups button:visible').allTextContents(),groups)
   const scenes=[
-   ['周日',0,'万步达成','R06'],
-   ['周日',0,'万步达成','D06'],
-   ['周二',1,'早晨见面'],
-   ['周五',2,'电量偏低'],
+   ['周二',2,'闹钟到点'],
+   ['周五',1,'午饭时间'],
+   ['周一',0,'万步达成'],
+   ['周四',0,'连点三次'],
+   ['周三',2,'电量偏低'],
+   ['周六',2,'电量偏低'],
+   ['周二',1,'晚安'],
    ['周日',1,'深夜轻点','P13']
   ]
   for(const [i,[day,g,event,pose]] of scenes.entries()){

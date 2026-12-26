@@ -12,12 +12,13 @@ const sheetHeight=110+52*(Object.keys(lines[0]).length-1)+Math.ceil(extras.lengt
 let sheet='<rect width="1416" height="'+sheetHeight+'" fill="#161624"/>',faces='<rect width="1512" height="538" fill="#edf0f5"/>'
 const names=Object.keys(lines[0]).slice(1)
 const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const frameTable=fs.readFileSync('reactions/app/lua/main.lua','utf8').split('local frames = {')[1].split('\n}')[0]
-const frames=JSON.parse('['+frameTable.replaceAll('{','[').replaceAll('}',']')+']')
+const table=fs.readFileSync('reactions/app/lua/main.lua','utf8').match(/^local sundayFrames = (.*)$/m)[1]
+const sundayPoses=JSON.parse(table.replaceAll('{','[').replaceAll('}',']'))
+const frames=lines.map((_,d)=>d===6?sundayPoses:names.map((_,i)=>i+1))
 const html=fs.readFileSync('reactions/事件预览.html','utf8')
-const poses=JSON.parse(html.match(/^const poses=(.*)$/m)[1])
+const poses=JSON.parse(html.match(/^const sundayFrames=(.*)$/m)[1])
 const eventNames=Array.from(html.split('const events=[')[1].split('\n]')[0].matchAll(/\['([^']+)'/g),m=>m[1])
-if(JSON.stringify(poses)!==JSON.stringify(frames)||names.join()!==eventNames.join())
+if(JSON.stringify(poses)!==JSON.stringify(sundayPoses)||names.join()!==eventNames.join())
  throw Error('HTML 预览的表情或台词顺序与手环不一致')
 const sundayFrames=frames[6].flatMap((f,i)=>[f].flat().map(k=>[names[i],k]))
 const mapped=sundayFrames.filter(([,id])=>typeof id==='string')

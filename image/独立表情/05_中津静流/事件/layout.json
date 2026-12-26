@@ -1,0 +1,20 @@
+[
+  {"event":"轻点人物","file":"01_递出便当.png"},
+  {"event":"晃动手腕","file":"../03.png"},
+  {"event":"走路","file":"../02.png"},
+  {"event":"早晨见面","file":"04_揉眼打呵欠.png"},
+  {"event":"闹钟到点","file":"05_举拳吹哨.png"},
+  {"event":"心率较快","file":"../05.png"},
+  {"event":"心率较慢","file":"../06.png"},
+  {"event":"元气值较低","file":"08_抱着秋刀鱼.png"},
+  {"event":"午饭时间","file":"09_捧着秋刀鱼.png"},
+  {"event":"午后小憩","file":"10_歪头靠睡.png"},
+  {"event":"放学回家","file":"11_小幅挥手.png"},
+  {"event":"晚安","file":"12_抱枕入睡.png"},
+  {"event":"深夜轻点","file":"13_夜里轻嘘.png"},
+  {"event":"连点三次","file":"14_脸红躲闪.png"},
+  {"event":"连点五次","file":"15_掏出小本子.png"},
+  {"event":"电量偏低","file":"../04.png"},
+  {"event":"许愿时刻","file":"17_双手合十.png"},
+  {"event":"万步达成","file":"18_竖起拇指.png"}
+]

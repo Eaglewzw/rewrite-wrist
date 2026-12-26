@@ -24,7 +24,25 @@ const matrix=people.map(name=>events.map(key=>lines.find(r=>r.角色===name)?.[k
 if(lines.length!==7 || lines.some((r,i)=>r.角色!==people[i]||Object.keys(r).slice(1).join()!==events.join()) ||
    matrix.flat().some(s=>!s||[...s].length>7||/[<&>]/.test(s)) || new Set(matrix.flat()).size!==people.length*events.length)
  throw Error('请核对角色、事件顺序及台词，每句一到七字且不重复。')
-const sprites=rows.filter(r=>!r.file.includes('extra_'))
+// For Monday–Saturday image IDs match the event IDs. Only render the approved
+// sources, not every crop in the source archive.
+const sprites=rows.filter(r=>r.day===7)
+const batteries=new Set()
+for(let day=1;day<=6;day++){
+ const folder=path.posix.dirname(rows.find(r=>r.day===day).file)+'/事件/'
+ const layout=JSON.parse(fs.readFileSync(input+'/'+folder+'layout.json','utf8'))
+ if(layout.length!==events.length||new Set(layout.map(r=>r.file)).size!==events.length)throw Error('检查第 '+day+' 天的表情数量或重复文件')
+ layout.forEach((r,i)=>{
+  if(r.event!==events[i])throw Error('第 '+day+' 天的事件顺序有误 '+r.event)
+  const file=path.posix.normalize(folder+r.file),png=fs.readFileSync(input+'/'+file)
+  if(r.battery){
+   if(r.event!=='电量偏低')throw Error('电池图标与事件不匹配')
+   batteries.add('e'+day+'_'+(i+1))
+  }
+  sprites.push({...r,day,index:i+1,file,width:png.readUInt32BE(16),height:png.readUInt32BE(20),
+   original:r.file.startsWith('../')&&!r.transform})
+ })
+}
 // Sunday cutouts use the same bottom-centred 176 × 211 box as the review page.
 // Offsets are relative to the 180 × 219 window. P13 includes a wide light panel.
 const sunday='07_篝/事件/'
@@ -52,11 +70,10 @@ for(const r of sprites){
  const native=day===3 && (index===3 || index===8)
  const [dx,dy,zoom]=r.transform||[0,0,1]
  const k=Math.min(176/w,211/h)*zoom
- // The two low-resolution episode stills have separate, restored video assets.
- // The watch continues to use the pixel-accurate original crops.
+ // Keep the two colour-corrected episode stills at their original resolution.
  const hd='image/凤千早来源/宣传片高清/0'+index+'.png'
  const source=promo && native && fs.existsSync(hd) ? hd : f
- const [x,y,width,height]=r.box||[90+dx-w*k/2,(r.event?219:220)+dy-h*k,w*k,h*k]
+ const [x,y,width,height]=r.box||[90+dx-w*k/2,(r.original||!r.event?220:219)+dy-h*k,w*k,h*k]
  const artwork=native ? img(source,Math.round(96-w/2),237-h,w,h) : img(f,6+x,18+y,width,height)
  const s=`<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.7" fill="#fff" opacity=".43"/><circle cx="13" cy="13" r="2.7" fill="#fff" opacity=".43"/></pattern>
  <linearGradient id="light" x2="0" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="#fff4dd"/></linearGradient>
@@ -68,10 +85,18 @@ for(const r of sprites){
  write(path.join(dir,'p'+day+'_'+index+'.svg'),svg(192,280,s))
 }
 
-if(sprites.filter(r=>r.day===3).length!==8) throw Error('Missing Wednesday portraits')
 const tones=['#ffb4cb','#dcc2ff','#85e8bf','#ffdf8d','#ffbd8a','#ff9baf','#b6d5ff','#bce6a0',
  '#ffcb90','#a9dffa','#ffb29d','#c5b6ff','#abbcff','#ffb4d3','#ff9988','#ffe181','#ffeaa2','#8ceccf']
 function badge(file,t,c){
+ if(batteries.has(file)){
+  const s=`<rect x="5" y="1" width="162" height="30" rx="15" fill="${c}"/>
+   <rect x="15" y="10" width="19" height="12" rx="3" stroke="#482945" stroke-width="2" fill="#fff7ea"/>
+   <rect x="35" y="13" width="2.7" height="6" rx="1.3" fill="#482945"/>
+   <rect x="17" y="12" width="4" height="8" rx="1.3" fill="#ef4f5a"/>
+   <text x="101" y="23" text-anchor="middle" font-size="18" font-family="Microsoft YaHei" font-weight="bold" fill="#251a32">${t}</text>`
+  write(path.join(dir,file+'.svg'),svg(172,32,s))
+  return
+ }
  const end=/[！？，。]$/.test(t), half=22+9*t.length-(end?3:0)
  const s=`<rect x="${86-half}" y="1" width="${2*half}" height="30" rx="15" fill="${c}"/><text x="${end?90:86}" y="23" text-anchor="middle" font-size="18" font-family="Microsoft YaHei" font-weight="bold" fill="#251a32">${t}</text>${star(98-half,16,5,'#fffaf1')}${star(74+half,16,5,'#fffaf1')}`
  write(path.join(dir,file+'.svg'),svg(172,32,s))

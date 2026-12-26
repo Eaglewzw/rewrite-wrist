@@ -27,15 +27,8 @@ image("bottom", 0, 386, 192, 104)
 local cfg = { fast = 110, slow = 55, energy = 30, steps = 20, shake = true, battery = 20 }
 -- columns: tap, shake, walk, morning, scheduled alarm, fast, slow, vitality
 -- lunch, nap, home, bedtime, late tap, triple, quintuple, battery, wish, 10k
-local frames = {
-    {4,7,6,2,1,5,3,1,6,5,3,2,1,4,7,5,2,6},
-    {2,3,4,1,3,5,2,5,4,2,1,2,5,3,5,4,1,2},
-    {1,2,3,4,5,6,7,8,8,7,3,4,1,6,2,5,7,4},
-    {3,1,5,2,1,4,5,3,2,5,3,5,4,4,1,1,3,5},
-    {2,4,1,5,3,3,5,4,1,5,1,5,4,4,2,5,1,3},
-    {2,4,1,3,4,5,3,5,3,5,1,2,5,4,5,4,3,2},
-    {{2,"A01","A05"},3,"W03","W10",3,4,5,{"W02","A02"},"B08","W07","W09","B01",{"P13","A03"},"R04",{"R05","S05"},"A06",1,{"R06","D06"}}
-}
+-- Monday to Saturday use the event number directly as the portrait ID.
+local sundayFrames = {{2,"A01","A05"},3,"W03","W10",3,4,5,{"W02","A02"},"B08","W07","W09","B01",{"P13","A03"},"R04",{"R05","S05"},"A06",1,{"R06","D06"}}
 local day, ready, active = 1, false, true
 local portrait = image("p1_0", 0, 106, 192, 280)
 local weekday = image("label1", 36, 435, 120, 30)
@@ -52,8 +45,7 @@ local function normal()
 end
 local displaySeconds = 10
 local seeded = false
-local function chooseFrame(event, now)
-    local frame = frames[day][event]
+local function chooseFrame(frame, now)
     if type(frame) ~= "table" then return frame end
     -- Some firmware builds expose only a subset of the math library.
     if not math.random then return frame[1 + now % #frame] end
@@ -74,9 +66,9 @@ local function react(event, cooldown, upgrade)
         (priority[current] > priority[event] or (key~=1 and priority[current]==priority[event])) then return false end
     if not upgrade then recent[key]=now end
     untilTime, current = now+displaySeconds, event
-    local frame = chooseFrame(event, now)
+    local pool = day == 7 and sundayFrames[event] or event
+    local frame = chooseFrame(pool, now)
     -- The first pose uses the event line. Alternatives use their own pose ID.
-    local pool = frames[day][event]
     local suffix = (type(pool)=="table" and frame~=pool[1]) and "_"..frame or ""
     portrait:set {src = source("p"..day.."_"..frame)}
     badge:set {src = source("e"..day.."_"..event..suffix)}

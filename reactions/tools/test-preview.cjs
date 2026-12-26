@@ -35,6 +35,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
     const ok=await page.evaluate(([d,i])=>day===d&&selected===i&&!badge.hidden&&digits.slice(0,4).map(im=>im.src.slice(-5,-4)).join('')===(events[i][3]||[new Date().getHours(),new Date().getMinutes()]).map(n=>String(n).padStart(2,'0')).join(''),[d,i])
     assert(ok,d+' '+i)
     const pool=await page.evaluate(()=>[poses[day][selected]].flat().map(k=>asset('p'+(day+1)+'_'+k)))
+    if(d<6)assert.deepEqual(pool,['assets/p'+(d+1)+'_'+(i+1)+'.png'])
     const portrait=()=>page.locator('#portrait').getAttribute('src')
     const first=await portrait()
     assert(pool.includes(first))
@@ -62,6 +63,16 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
   }
  }
  assert.equal(captions.size,132)
+ // Switching days mid-reaction must preserve the event and switch both layers.
+ await choose(1);await group(2);await click(4)
+ for(const [d,e] of [[2,5],[3,16],[6,16]]){
+  if(e===16 && d===3)await click(15)
+  await choose(d-1);await ready()
+  await status(e-1)
+  assert.equal(await page.locator('#portrait').getAttribute('src'),'assets/p'+d+'_'+e+'.png')
+  assert.equal(await page.evaluate(()=>badge.getAttribute('src')),'assets/e'+d+'_'+e+'.png')
+ }
+ await group(0)
  await touch(1);await status(0);await touch(2);await status(13);await touch(2);await status(14)
  await page.clock.fastForward(4999);await touch(1);await status(14)
  await page.clock.fastForward(1);await touch(1);await status(0)

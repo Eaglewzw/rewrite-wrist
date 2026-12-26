@@ -2,9 +2,11 @@
 
 ## 先试一试
 
-**在线试玩**　[打开互动表盘](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.3.1)，可切换「日常互动」「一日作息」「状态提醒」三个分类，每类有 6 个事件。
+**在线试玩**　[打开互动表盘](https://eaglewzw.github.io/rewrite-wrist/index.html?v=0.4.0)，可切换「日常互动」「一日作息」「状态提醒」三个分类，每类有 6 个事件。
 
 **离线预览**　[下载工程 ZIP](https://github.com/Eaglewzw/rewrite-wrist/archive/refs/heads/main.zip) 并解压，用浏览器打开 [reactions/事件预览.html](reactions/事件预览.html)。选一天，点人物或事件按钮。台词显示期间切换星期，可以对比其他人对同一件事的回应。预览使用模拟数据，图片依赖相邻的 `assets` 目录。
+
+**周一至周六**　每位角色的 18 个事件各有一张表情和一句台词。试试周二「闹钟到点」的小鸟、周三「电量偏低」的千早和周六同一事件的露西娅。
 
 **周日 · 篝**　轻点人物会随机出现注视、选书或翻书，每个动作都有自己的台词。元气值较低、深夜轻点、连点五次和万步达成各有两张，每张也都配有独立台词。手环触发后保持同一张图和对应台词。在[周日预览](reactions/事件预览.html#sun)中重复点击标有「×3」或「×2」的事件按钮，可依次查看[全部 24 种组合](image/篝事件预览.png)。
 
@@ -24,7 +26,7 @@
 
 [查看全部 132 句台词](image/角色台词总览.png) · [对比七人的晃腕反应](image/互动预览.png)
 
-v0.3.1 有 7 位角色、18 种互动。每次回应显示约 10 秒，熄屏时提前结束。轻点和晃腕优先于作息问候。表盘不唤醒屏幕，也不修改手环的自动熄屏时间。
+v0.4.0 有 7 位角色、18 种互动和 132 组图文。每次回应显示约 10 秒，熄屏时提前结束。轻点和晃腕优先于作息问候。表盘不唤醒屏幕，也不修改手环的自动熄屏时间。
 
 ### 一日作息
 
@@ -37,7 +39,7 @@ v0.3.1 有 7 位角色、18 种互动。每次回应显示约 10 秒，熄屏时
 | 14:00–14:59 | 午后小憩 | 瑚太朗「再睡五分钟嘛」 |
 | 17:00–18:59 | 放学回家 | 千早「书包交给我！」 |
 | 21:00–23:59 | 晚安 | 篝「保存今天的梦」 |
-| 00:00–05:59 | 深夜轻点，主动点人物才回应 | 朱音「夜猫子，现形」 |
+| 00:00–05:59 | 深夜轻点，主动点人物才回应 | 朱音「嘘，再打一局」 |
 
 ### 日常互动与状态提醒
 
@@ -77,16 +79,17 @@ pwsh -File .\reactions\build.ps1 -Compiler 'D:\Programs\Mi Create\compiler\compi
 构建脚本渲染预览图和台词，生成手环所需的 RLE 图片，运行 Lua 测试，最后编译并检查 `reactions/output/RewriteReact.face`。如果要从 [Mi Create 工程](reactions/RewriteReact.fprj) 打开，请先执行构建，生成本地 RLE 文件。
 
 - 修改 [角色台词.json](reactions/角色台词.json) 可替换 126 句基础对白。多图事件的第一张使用基础对白，篝另外 6 张图的台词在下方布局文件的 `line` 字段。每句 1–7 个字符，132 句须互不重复。
-- [main.lua](reactions/app/lua/main.lua) 中的 `cfg` 控制阈值，`frames` 指定每个事件使用的表情编号。调整映射时也要同步 HTML 预览和测试。
-- [篝的事件素材布局](image/独立表情/07_篝/事件/layout.json)按事件顺序列出文件，文件名前缀对应表情编号。`transform` 依次表示横向偏移、纵向偏移和缩放倍数，按底边中心对齐。`box` 直接指定图片相对窗口左上角的位置和宽高。
+- [main.lua](reactions/app/lua/main.lua) 中的 `cfg` 控制阈值。周一至周六的表情编号与事件编号一致，周日使用 `sundayFrames`。调整周日映射时要同步 HTML 预览和测试。
+- 周一至周六的定稿放在各自的 `事件/` 目录，按 [小鸟的布局文件](image/独立表情/02_神戸小鳥/事件/layout.json) 的格式排列。`../` 引用已有的拆分图，`battery` 为千早和露西娅的低电量台词添加电池图标。
+- [篝的事件素材布局](image/独立表情/07_篝/事件/layout.json)按事件顺序列出文件，文件名前缀对应表情编号。`transform` 依次表示横向偏移像素、纵向偏移像素和缩放倍数，按底边中心对齐。`box` 直接指定图片相对窗口左上角的位置和宽高。
 - [image/独立表情](image/独立表情) 包含透明素材及索引。只有需要重新拆分原图时才运行 `pwsh -File .\reactions\tools\extract.ps1`，该操作会覆盖拆分结果。
 - [reactions/assets](reactions/assets) 也包含时钟、日期和星期等基础图层，浏览器预览直接读取这里的 PNG。
 
-仅验证互动逻辑可运行 `texlua reactions/tools/test.lua`。构建后加上 `--files` 可同时检查 231 张实际用到的手环图片的尺寸。网页测试可选，运行 `npm install --prefix .local playwright-core@1.66.1` 后执行 `node reactions/tools/test-preview.cjs`，使用本机 Edge。
+仅验证互动逻辑可运行 `texlua reactions/tools/test.lua`。构建后加上 `--files` 可同时检查 304 张实际用到的手环图片的尺寸。网页测试可选，运行 `npm install --prefix .local playwright-core@1.66.1` 后执行 `node reactions/tools/test-preview.cjs`，使用本机 Edge。
 
 ## 更新在线预览
 
-网站从 `gh-pages` 分支根目录发布。更新时将 `reactions/事件预览.html` 复制为该分支的 `index.html`，同时同步 `reactions/assets/` 到 `assets/`，保留 `.nojekyll`。发布前用本机 Edge、上述 Playwright 依赖和 FFmpeg 运行 `node reactions/tools/demo.cjs`，从当前页面重新录制 README 动图。版本变化时同步更新 README 和本指南里试玩链接及动图的 `?v=` 版本号。
+网站从 `gh-pages` 分支根目录发布。发布新版本时更新 HTML 中的版本号和资源查询参数。将 `reactions/事件预览.html` 复制为该分支的 `index.html`，同时同步 `reactions/assets/` 到 `assets/`，保留 `.nojekyll`。发布前用本机 Edge、上述 Playwright 依赖和 FFmpeg 运行 `node reactions/tools/demo.cjs`，从当前页面重新录制 README 动图。版本变化时同步更新 README 和本指南里试玩链接及动图的 `?v=` 版本号。
 
 ## 许可与致谢
 
