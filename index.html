@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist v0.5.2</title>
+<title>腕上七日 · Rewrite Wrist v0.5.3</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -141,7 +141,7 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
   </div>
 </div>
 <section>
-  <header>REWRITE WRIST · 0.5.2 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.2" download>下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.5.3 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.3" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
   <div id="tabs">
@@ -172,7 +172,7 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
 <script>
 const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
 const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.2')
+const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.3')
 if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)) $('header a').href='output/RewriteReact.face'
 let day=0
 function layer(x,y,s){
@@ -209,13 +209,23 @@ const events=[
  ['放学回家','17:00–18:59','傍晚五点到七点，挑个人一起走回家。',[17,40]],
  ['晚安','21:00–23:59','晚上九点到午夜，第一次看表会收到晚安问候。',[22,30]],
  ['深夜轻点','00:00–05:59','午夜到早上六点，轻点人物才会收到这句悄悄话。',[2,8]],
- ['连点三次','试着点人物三下','在 3 秒内连点人物三下，看看谁先害羞了。'],
- ['连点五次','接着再点两下','在同一轮 3 秒内点满五下，从第五下重新计时。'],
+ ['连续点击','3 秒内点人物 3 下','第 3 下随机触发一次，继续点不会换图或延长时间。'],
  ['电量偏低','剩余电量 1–19%','亮屏时电量低于 20%，表盘每天提醒一次。'],
  ['许愿时刻','11:11 限定','在 11:11 这一分钟看表，跟今天的角色许个愿。',[11,11]],
- ['万步达成','今天走了 10,000 步','当天步数首次达到一万步，收下一句专属祝贺。']
+ ['万步达成','今天走了 10,000 步','当天步数首次达到一万步，收下一句专属祝贺。'],
+ ['喝水提醒','白天每 2 小时','每天 9、11、13、15、17、19 点后的半小时内，表盘亮屏且空闲时提醒一次，显示 10 秒。错过不补发。',[15,0]]
 ]
-const poses=names.map((_,d)=>d===6?sundayFrames:events.map((_,e)=>e+1))
+// Public events share the existing numbered art slots with the .face packer.
+// Keep each pose paired with its original caption, including Sunday variants.
+const slots=[1,2,3,4,5,6,7,8,9,10,11,12,13,[14,15],16,17,18,"drink"]
+const poses=names.map((_,d)=>slots.map(ids=>[ids].flat().flatMap(id=>{
+ if(id==='drink')return [{picture:'drink'+(d+1)}]
+ const frames=d===6?sundayFrames[id-1]:id
+ return [frames].flat().map((f,j)=>({
+  picture:'p'+(d+1)+'_'+f,
+  caption:'e'+(d+1)+'_'+id+(j?'_'+f:'')
+ }))
+})))
 const keys=['mon','tue','wed','thu','fri','sat','sun']
 const latin=['Kotarou Tennouji','Kotori Kanbe','Chihaya Ohtori','Akane Senri','Sizuru Nakatsu','Lucia Konohana','Kagari']
 const icons=[
@@ -233,12 +243,12 @@ const icons=[
  'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12M17 3v6m-3-3h6',
  'M13 3a9 9 0 1 0 8 11 8 8 0 0 1-8-11M3 3h5L3 8h5',
  'M5 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M14 11a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
- 'M6 13V6a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v6a7 7 0 0 1-13 3l-3-5q0-3 3.2 0',
  'M3 6h14q2 0 2 2v8q0 2-2 2H3q-2 0-2-2V8q0-2 2-2M22 10v4M5 10v4',
  'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
- 'M7 3h10v6a5 5 0 1 1-10 0V3M7 5H2q0 7 5 7M17 5h5q0 7-5 7M12 15v6m-5 0h10'
+ 'M7 3h10v6a5 5 0 1 1-10 0V3M7 5H2q0 7 5 7M17 5h5q0 7-5 7M12 15v6m-5 0h10',
+ 'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0C19 10 14 6 12 2ZM8.5 14a3.5 3.5 0 0 0 3.5 3.5'
 ]
-const groups=[[0,1,2,13,14,17],[3,8,9,10,11,12],[4,5,6,7,15,16]]
+const groups=[[0,13,1,2,16,17],[3,8,9,10,11,12],[4,5,6,7,14,15]]
 const tasks=[
  ['早起','06:00–09:59 亮屏'],
  ['散步','60 秒内走 20 步'],
@@ -359,7 +369,7 @@ function intro(){
  if(panel==='week')return ['本周好回忆','切换星期模拟每日任务。拖动光点数试播结局，不会改变本周记录。']
  if(panel==='seasons')return ['天气与节日','单点顶部 Key，约 3 秒后切换天气。3 秒内连点七下直接查看联动诊断。网页使用模拟数据。']
  return ['互动预览',[
-  '试试在 3 秒内点人物三下或五下。点「更多」体验好回忆、天气和节日。',
+  '轻点人物打招呼，3 秒内连点 3 下试试随机回应。点「更多」体验好回忆、天气和节日。',
   '选择一个时段，表盘会模拟当时的时间。深夜问候只在轻点时出现。',
   '选择一项模拟数据，看看角色会怎样回应。'
  ][group]]
@@ -389,7 +399,7 @@ function display(title,tip,frame){
  Array.from(tray.children).forEach((b,k)=>{
    b.setAttribute('aria-pressed',event===k)
    const options=poses[day][k]
-   if(Array.isArray(options)) b.dataset.variants=(event===k?(index+1)+'/':'×')+options.length
+   if(options.length>1) b.dataset.variants=event===k?(index+1)+'/'+options.length:options.length+'款'
    else delete b.dataset.variants
  })
  Array.from(seasons.children).forEach((b,k)=>b.setAttribute('aria-pressed',scene===k))
@@ -403,15 +413,13 @@ function show(i=-1,browse=false,earned=false){
  if(i<0)return display(...intro())
  const repeat=browse&&selected===i
  if(panel==='tray'&&!groups[group].includes(i))category(groups.findIndex(g=>g.includes(i)))
- const choices=[poses[day][i]].flat()
- const files=choices.map(f=>'p'+(day+1)+'_'+f)
- const index=repeat ? (files.map(asset).indexOf($('#portrait').getAttribute('src'))+1)%files.length : Math.floor(Math.random()*files.length)
- const caption='e'+(day+1)+'_'+(i+1)+(index?'_'+choices[index]:'')
+ const choices=poses[day][i]
+ const index=repeat ? (choices.findIndex(c=>asset(c.picture)===$('#portrait').getAttribute('src'))+1)%choices.length : Math.floor(Math.random()*choices.length)
  let tip=events[i][2]
  if(pendingEnding)tip='周日光点已点亮。等这次互动结束，就能看到本周结局。'
  else if(earned)tip='周四光点已点亮。表盘底部的七枚光点从左到右对应周一到周日。'
- else if(files.length>1)tip+=' 再点同一按钮，换个动作听听她怎么说。'
- display(events[i][0],tip,{event:i,index,picture:files[index],caption})
+ else if(choices.length>1)tip+=' 再点预览按钮可逐张查看。'
+ display(events[i][0],tip,{event:i,index,...choices[index]})
 }
 const springNotes=[
  '瑚太朗穿上红唐装，趁你没留神，塞来一个压岁红包。',
@@ -586,7 +594,7 @@ function finishKey(){
   showOccasion(count===4?3:(weather+1)%3)
  }
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)resetKey()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetKey();clicks=0}})
 $('#key').onclick=()=>{
  rollover()
  const now=Date.now()
@@ -614,7 +622,7 @@ tap.onclick=()=>{
    const earned=(day===3||day===6)&&collect()
    if(earned&&day===6)pendingEnding=true
    start=now;clicks=1;show(new Date().getHours()<6?12:0,false,earned)
- }else if(now-start<3){
+ }else if(clicks>0&&clicks<3&&now-start<3){
    clicks++
    if(clicks===2){
     const t=previewDate()
@@ -622,7 +630,7 @@ tap.onclick=()=>{
     if(day>=5&&lunarDates[t.getFullYear()-2025]===md)showOccasion(5)
     else if(md===214)showOccasion(6)
    }
-   if(clicks===3||clicks===5) show(clicks===3?13:14)
+   if(clicks===3)show(13)
  }
 }
 const params=new URLSearchParams(location.search)
