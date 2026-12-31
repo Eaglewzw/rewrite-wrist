@@ -12,8 +12,8 @@
   {"event":"放学回家","file":"11_单手拎通学包.png"},
   {"event":"晚安","file":"12_抱枕熟睡.png"},
   {"event":"深夜轻点","file":"13_偷吃点心.png"},
-  {"event":"连点三次","file":"14_害羞脸红.png"},
-  {"event":"连点五次","file":"15_叉腰鼓腮.png"},
+  {"event":"连续点击 A","file":"14_害羞脸红.png"},
+  {"event":"连续点击 B","file":"15_叉腰鼓腮.png"},
   {"event":"电量偏低","file":"16_递出菠萝包.png","transform":[0,0,1.135],"battery":true},
   {"event":"许愿时刻","file":"17_眼睛闪闪发亮.png"},
   {"event":"万步达成","file":"18_握拳加油.png"}

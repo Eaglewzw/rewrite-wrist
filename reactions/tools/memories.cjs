@@ -4,6 +4,8 @@ const rows=JSON.parse(fs.readFileSync('reactions/联动台词.json','utf8'))
 // Sprite-sheet bounds [left,top,width,height] in pixels. The original art
 // stays intact. Only the selected cell is visible through the portrait window.
 const sheets={
+ water1:[[94,7,436,595],[652,13,530,589],[77,640,514,599],[672,658,562,581]],
+ water2:[[37,7,552,580],[706,1,490,588],[686,631,510,609]],
  end:[null,[711,13,447,597],[89,637,461,599],[710,642,444,594]],
  end1:[[22,77,1022,1347]],
  spring1:[[120,11,437,611],[643,11,553,604],[75,632,526,607],[696,643,482,603]],
@@ -116,6 +118,11 @@ module.exports=function({svg,img,star,colors,ink,white,gold,input,sprites,usedLi
  ]
  for(let d=1;d<=7;d++){
    const i=d-1, color=colors[i]
+   // Use the glass of water (bottom right) for Kagari, not the coffee can.
+   const sheet=d<=4?'water1':'water2', slot=i%4
+   const [,,w,h]=sheets[sheet][slot]
+   const drink=cell(sheet,slot,239,Math.min(211,185*h/w))
+   output('drink'+d,frame(drink,'',color,'#fff4dd',pill(check(rows.喝水提醒[i]),'#a5e5ff')))
    for(let t=0;t<7;t++){
      const label=check(rows[themes[t]][i])
      if(d===1&&t===6){

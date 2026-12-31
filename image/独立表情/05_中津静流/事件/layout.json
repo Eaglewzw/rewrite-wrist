@@ -12,8 +12,8 @@
   {"event":"放学回家","file":"11_小幅挥手.png"},
   {"event":"晚安","file":"12_抱枕入睡.png"},
   {"event":"深夜轻点","file":"13_夜里轻嘘.png"},
-  {"event":"连点三次","file":"14_脸红躲闪.png"},
-  {"event":"连点五次","file":"15_掏出小本子.png"},
+  {"event":"连续点击 A","file":"14_脸红躲闪.png"},
+  {"event":"连续点击 B","file":"15_掏出小本子.png"},
   {"event":"电量偏低","file":"../04.png"},
   {"event":"许愿时刻","file":"17_双手合十.png"},
   {"event":"万步达成","file":"18_竖起拇指.png"}

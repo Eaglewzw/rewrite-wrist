@@ -143,8 +143,11 @@ local function frame(name)
  assert(at(96,360).flags.hidden)
 end
 local function overlay(name)
- expect(96,360,name)
- assert(not at(96,360).flags.hidden)
+ local goal=tonumber(name:match("^goal(%d)$"))
+ local label=at(96,360)
+ expect(96,360,goal and "goals" or name)
+ assert(not label.flags.hidden)
+ assert(label.x==(goal and (1-goal)*192 or 10) and label.w==(goal and 1152 or 172))
 end
 local function progress(bits)
  for i=1,7 do
@@ -156,7 +159,7 @@ local function progress(bits)
 end
 local sunday={2,3,"W03","W10","alarm",4,5,"W02","B08","W07","W09","B01","P13","R04","R05","A06",1,"R06"}
 local function expected(d,e) return d==7 and sunday[e] or e end
--- First run with the first choice, then force the other six Sunday poses.
+-- Exercise all variants deterministically, including the single combo gesture.
 local random, choice = math.random, 1
 math.random=function(n) assert((n==2 or n==3) and choice<=n); return choice end
 local function shake()
@@ -232,7 +235,7 @@ for d=1,7 do
  subscriptions.healthHeartRate(130);check(d,0,0)
  subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(50);lastsTen(7)
  subscriptions.AppAlarmHour(7);subscriptions.AppAlarmMinute(2);advance(60-now%60);lastsTen(5)
- advance(6*3600)
+ advance(6*3600);frame("drink"..d);advance(10)
  subscriptions.healthMiscSevenDaysVitalityValue(50);advance(1);check(d,0,0)
  subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);lastsTen(8)
  -- A tap after 4 s is ignored, a tap after 5 s restarts the entire response.
@@ -268,8 +271,19 @@ for d=1,7 do
  -- Retry after waking must not repeat a completed greeting.
  ScreenStateChangedCB("ON","OFF");ScreenStateChangedCB("OFF","ON");idle()
  timeAt(d,10,0);clicks(3);ten(14)
- clicks(2);advance(1);clicks(1);checkEvent(14)
- advance(1);clicks(2);ten(15)
+ for variant=1,(d==7 and 3 or 2) do
+  choice=1
+  clicks(2);advance(1)
+  choice=variant
+  local pose=d==7 and ({"R04","R05","S05"})[variant] or 13+variant
+  clicks(1);check(d,14,pose)
+  -- Changing the RNG must not affect an already selected frame or its expiry.
+  choice=variant==1 and 2 or 1
+  advance(1);clicks(5);check(d,14,pose)
+  advance(8);check(d,14,pose)
+  advance(1);idle()
+ end
+ choice=1
  clicks(2);advance(3);clicks(3);checkEvent(1)
  advance(2);clicks(1);ten(1)
  clicks(2);ScreenStateChangedCB("ON","OFF");clicks(3);idle()
@@ -283,9 +297,14 @@ for d=1,7 do
  subscriptions.systemStatusBattery(18);advance(1);idle()
  subscriptions.systemStatusBattery(9);advance(1);idle()
  subscriptions.systemStatusBattery(80)
+ timeAt(d,11,0);advance(0);frame("drink"..d);advance(10);idle()
  for _,slot in ipairs({{11,11,17},{11,30,9},{14,0,10},{17,0,11},{21,0,12}}) do
   timeAt(d,slot[1],slot[2]);advance(-1);idle()
-  advance(1);ten(slot[3]);advance(1);idle()
+  advance(1)
+  if slot[1]==17 then
+   checkEvent(11);advance(9);checkEvent(11);advance(1);frame("drink"..d);advance(10)
+  else ten(slot[3]) end
+  advance(1);idle()
  end
  subscriptions.healthStepCount(9980);advance(1);subscriptions.healthStepCount(10000)
  advance(1);ten(18);subscriptions.healthStepCount(10001);advance(1);idle()
@@ -303,9 +322,9 @@ end
 timeAt(7,2,0);clicks(1);alternate(13,"A03")
 timeAt(7,10,0);clicks(1);alternate(1,"A01")
 choice=3;clicks(1);alternate(1,"A05")
-clicks(5);alternate(15,"S05")
+choice=3;clicks(3);alternate(14,"S05")
 subscriptions.healthStepCount(10000);advance(1);alternate(18,"D06")
-timeAt(7,13,0);subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);alternate(8,"A02")
+timeAt(7,13,30);subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);alternate(8,"A02")
 math.random=random
 -- Fresh Lua instances simulate relaunch without ever writing to the project.
 resetDisk()
@@ -334,8 +353,10 @@ expect(96,360,"probe4")
 reload(6)
 expect(96,20,"top");expect(96,450,"label6");check(6,0,0)
 clicks(1);check(6,1,1)
+math.random=function() return 1 end
 clicks(2);check(6,14,14)
-clicks(2);check(6,15,15)
+clicks(2);check(6,14,14)
+math.random=random
 advance(10);check(6,0,0)
 ScreenStateChangedCB("ON","OFF");ScreenStateChangedCB("OFF","ON")
 expect(96,20,"top");expect(96,450,"label6");check(6,0,0)
@@ -346,7 +367,8 @@ timeAt(8);subscriptions.dateWeek(1);check(1,0,0)
 -- No delayed greeting after the end of a time window. A blocked greeting
 -- can still play during its window once the higher-priority reply finishes.
 for _,ending in ipairs({{10,0},{11,12},{13,0},{15,0},{19,0}}) do
- reload();timeAt(1,ending[1],ending[2]);advance(0);check(1,0,0)
+ reload();timeAt(1,ending[1],ending[2]);advance(0)
+ if ending[1]==10 then check(1,0,0) else frame("drink1") end
 end
 reload();timeAt(1,11,29,58);clicks(1);advance(2);check(1,1,1)
 advance(8);check(1,9,9)
@@ -390,6 +412,26 @@ local function cycle()
     ScreenStateChangedCB("ON","OFF")
     ScreenStateChangedCB("OFF","ON")
 end
+-- Normal operation shows at most one card per slot, across standby and
+-- repeated ticks. Timed greetings win at 09:00 and 17:00.
+resetDisk();reload(2,8,59)
+for _,hour in ipairs({9,11,13,15,17,19}) do
+    timeAt(2,hour,0);advance(0)
+    if hour==9 then check(2,4,4);advance(10) end
+    if hour==17 then check(2,11,11);advance(10) end
+    frame("drink2");advance(9);frame("drink2");advance(1);check(2,0,0)
+    cycle();advance(60);check(2,0,0)
+end
+timeAt(2,20,0);advance(0);check(2,0,0)
+timeAt(3,15,0);advance(0);frame("drink3");cycle();check(3,0,0)
+reload(3,14,59);ScreenStateChangedCB("ON","OFF")
+timeAt(3,15,0);advance(0);check(3,0,0)
+timeAt(3,15,30);ScreenStateChangedCB("OFF","ON");check(3,0,0)
+reload(3,15,29);cycle();frame("drink3");clicks(1);check(3,1,1)
+reload(3,15,0);subscriptions.AppAlarmHour(15);subscriptions.AppAlarmMinute(0)
+advance(0);check(3,5,5);advance(10);frame("drink3")
+reload(3,11,11);advance(0);check(3,17,17);advance(10);frame("drink3")
+reload(3,15,29);timeAt(3,15,29,54);clicks(1);advance(10);check(3,0,0)
 for d=1,6 do
     resetDisk();reload(d)
     clicks(1,450);overlay("goal"..d);progress(0)
@@ -410,8 +452,8 @@ for count=0,6 do
     advance(10);check(7,0,0)
     clicks(1);check(7,1,2);progress(before+64)
     advance(1);clicks(2);check(7,14,"R04")
-    advance(1);clicks(2);check(7,15,"R05")
-    advance(9);check(7,15,"R05")
+    advance(1);clicks(2);check(7,14,"R04")
+    advance(8);check(7,14,"R04")
     advance(1);frame("end"..endings[count+2])
     advance(9);frame("end"..endings[count+2]);advance(1);check(7,0,0)
     -- Later taps (including after relaunch) do not replay automatically.
@@ -719,8 +761,8 @@ for _,date in ipairs({{12,25,5},{2,6,6},{2,14,7}}) do
     advance(1);frame(name);advance(10);check(d,0,0)
     ScreenStateChangedCB("ON","OFF");advance(12*3600)
     ScreenStateChangedCB("OFF","ON");frame(name)
-    advance(10);check(d,0,0)
-    advance(24*3600);check(d%7+1,0,0)
+    advance(10);frame("drink"..d);advance(10);check(d,0,0)
+    advance(24*3600);frame("drink"..(d%7+1));advance(10);check(d%7+1,0,0)
 end
 now=moment(2027,2,14,1,1);start();advance(0);frame("s7_7")
 advance(7100);clicks(2);frame("s7_7");advance(100);frame("end1")
@@ -748,12 +790,12 @@ for _,date in ipairs({{2027,2,6,6},{2034,2,19,7}}) do
     if d==7 then frame("end1");progress(64);advance(10) end
     check(d,0,0)
     math.random=function() return 2 end
-    clicks(2);frame(key);clicks(1);check(d,14,expected(d,14))
-    clicks(2);check(d,15,d==7 and "S05" or 15);advance(10);check(d,0,0)
+    clicks(2);frame(key);clicks(1);check(d,14,d==7 and "R05" or 15)
+    clicks(2);check(d,14,d==7 and "R05" or 15);advance(10);check(d,0,0)
 end
 math.random=function() return 1 end
 assert(localDay(2027,2,13)==6);clicks(2);check(6,1,1)
--- Valentine's double tap keeps the third and fifth click upgrades. On a
+-- Valentine's double tap still allows a single combo on the third tap. On a
 -- Sunday, the ending still follows the final reaction exactly once.
 resetDisk();assert(localDay(2028,2,14)==1)
 advance(1);frame("s1_7");advance(10);check(1,0,0)
@@ -761,7 +803,7 @@ clicks(2);frame("s1_7");advance(9);frame("s1_7");advance(1);check(1,0,0)
 resetDisk();assert(localDay(2027,2,14)==7)
 clicks(1);check(7,1,2);progress(64)
 clicks(1);frame("s7_7");clicks(1);check(7,14,"R04")
-clicks(2);check(7,15,"R05")
+clicks(2);check(7,14,"R04")
 advance(10);frame("end1");advance(10);check(7,0,0)
 clicks(2);frame("s7_7");advance(10);check(7,0,0)
 assert(writes==1)
@@ -829,6 +871,7 @@ for d=1,7 do
     advance(9);directDiagnostic()
     reload(d);clicks(1,450);advance(9);directDiagnostic()
     reload(d);clicks(1);advance(9);directDiagnostic()
+    reload(d,15,0);advance(0);frame("drink"..d);advance(9);directDiagnostic()
 end
 localDay(2027,2,14);advance(1);frame("s7_7");directDiagnostic()
 -- All storage badges, including failed probes, can lead straight to the
@@ -903,11 +946,13 @@ local n = 0
 for _ in pairs(seen) do n=n+1 end
 -- No Friday falls on Lunar New Year during 2025–2040. Check the reserved
 -- Friday frame explicitly, without simulating an impossible weekday.
-assert(n==251,tostring(n))
+assert(n==253,tostring(n))
 checkImage(base.."s5_6.rle",192,280)
-print("PASS: 126 reactions + 6 alternatives, 10s expiry, gestures, schedules, cooldowns, sleep, battery, 10k, 1440 times, 31 days")
+print("PASS: 18 events per day, 139 pairs, 15 combo variants, no reroll or extension after tap 3")
+print("PASS: 6 hydration windows, priority, screen off/on, expiry, rollover and missed reminders")
+print("PASS: 10s expiry, gestures, schedules, cooldowns, sleep, battery, 10k, 1440 times, 31 days")
 print("PASS: 7 weekly goals, 0–7 marks, 4 endings, local week rollover, storage failures, birthdays, holidays, weather, Valentine's replay")
 print("PASS: fixed weekend Lunar New Year cards, double tap, 10s hold and Sunday ending")
 print("PASS: 60-minute expiry, 2-hour holidays, 7-tap diagnostics, isolated 5-tap storage probe")
 print("PASS: direct diagnostics on all 7 days, no intermediate weather, anniversary, probe or sensor card")
-if arg[1]=="--files" then print("PASS: 252 RLE dimensions (251 triggered + 1 reserved)") end
+if arg[1]=="--files" then print("PASS: 254 RLE dimensions (253 triggered + 1 reserved)") end

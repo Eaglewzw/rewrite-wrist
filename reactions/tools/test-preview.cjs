@@ -6,13 +6,13 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  const page=await browser.newPage({viewport:{width:1024,height:650},reducedMotion:'reduce'})
  const errors=[]
  page.on("pageerror",e=>errors.push(e.message))
- page.on("requestfailed",r=>errors.push(r.url()))
+ page.on("requestfailed",r=>errors.push([page.url(),r.url(),r.failure()?.errorText]))
  await page.clock.install({time:new Date(2026,11,14,10,7,0)})
  await page.clock.pauseAt(new Date(2026,11,14,10,8,0))
  const url=pathToFileURL(path.resolve('reactions/事件预览.html')).href
  await page.goto(url+'#sun')
  const ready=async()=>page.evaluate(()=>Promise.all(Array.from(document.images).filter(im=>im.src).map(im=>im.decode())))
- const choose=async d=>page.locator('nav button').nth(d).click()
+ const choose=async d=>{await page.locator('nav button').nth(d).click();await ready()}
  const group=async n=>page.locator('#groups button').nth(n).click()
  const click=async i=>page.locator('#tray button').nth(i).click()
  const status=async i=>assert.equal(await page.evaluate(()=>selected),i)
@@ -26,6 +26,11 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  }
  const list=await page.evaluate(()=>groups)
  assert.equal(new Set(list.flat()).size,18)
+ assert.equal(list.flat().length,18)
+ await group(0)
+ assert.equal(await page.locator('#tray button:visible').count(),6)
+ assert.equal(await page.locator('#tray button:visible').filter({hasText:'连续点击'}).count(),1)
+ assert.doesNotMatch(await page.locator('#tray').innerText(),/连点三次|连点五次/)
  const captions=new Set()
  for(let d=0;d<7;d++){
   await choose(d)
@@ -33,10 +38,21 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
    await group(g)
    for(const i of ids){
     await click(i);await ready()
-    const ok=await page.evaluate(([d,i])=>day===d&&selected===i&&!badge.hidden&&digits.slice(0,4).map(im=>im.src.slice(-5,-4)).join('')===(events[i][3]||[new Date().getHours(),new Date().getMinutes()]).map(n=>String(n).padStart(2,'0')).join(''),[d,i])
+    const ok=await page.evaluate(([d,i])=>day===d&&selected===i&&badge.hidden===(i===17)&&digits.slice(0,4).map(im=>im.src.slice(-5,-4)).join('')===(events[i][3]||[new Date().getHours(),new Date().getMinutes()]).map(n=>String(n).padStart(2,'0')).join(''),[d,i])
     assert(ok,d+' '+i)
-    const pool=await page.evaluate(()=>[poses[day][selected]].flat().map(k=>asset('p'+(day+1)+'_'+k)))
-    if(d<6)assert.deepEqual(pool,['assets/p'+(d+1)+'_'+(i+1)+'.png'])
+    const pool=await page.evaluate(()=>poses[day][selected].map(c=>asset(c.picture)))
+    const slot=i<14?i+1:i+2
+    if(i===17){
+     assert.deepEqual(pool,['assets/drink'+(d+1)+'.png'])
+     assert.equal(await page.locator('#portrait').getAttribute('src'),pool[0])
+     assert(!captions.has(pool[0]))
+     captions.add(pool[0])
+     await page.clock.fastForward(9999);await status(i)
+     await page.clock.fastForward(1);await status(-1)
+     continue
+    }
+    if(i===13)assert.deepEqual(pool,(d===6?['R04','R05','S05']:[14,15]).map(k=>'assets/p'+(d+1)+'_'+k+'.png'))
+    else if(d<6)assert.deepEqual(pool,['assets/p'+(d+1)+'_'+slot+'.png'])
     const portrait=()=>page.locator('#portrait').getAttribute('src')
     const first=await portrait()
     assert(pool.includes(first))
@@ -47,7 +63,8 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
      const src=await portrait()
      assert.equal(src,pool[(pool.indexOf(first)+j)%pool.length])
      const id=src.match(/^assets\/p7_(\w+)\.png$/)?.[1]
-     const name=alternatives[id] || 'e'+(d+1)+'_'+(i+1)
+     const second=i===13 && (id==='R05'||src.endsWith('_15.png'))
+     const name=alternatives[id] || 'e'+(d+1)+'_'+(second?15:slot)
      assert.equal(await caption(),'assets/'+name+'.png')
      assert(!captions.has(name),'Repeated line: '+name)
      captions.add(name)
@@ -63,21 +80,38 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
    }
   }
  }
- assert.equal(captions.size,132)
+ assert.equal(captions.size,139)
  // Switching days mid-reaction must preserve the event and switch both layers.
  await choose(1);await group(2);await click(4)
  for(const [d,e] of [[2,5],[3,16],[6,16]]){
-  if(e===16 && d===3)await click(15)
+  if(e===16 && d===3)await click(14)
   await choose(d-1);await ready()
-  await status(e-1)
+  await status(e===16?14:e-1)
   assert.equal(await page.locator('#portrait').getAttribute('src'),'assets/p'+d+'_'+e+'.png')
   assert.equal(await page.evaluate(()=>badge.getAttribute('src')),'assets/e'+d+'_'+e+'.png')
  }
  await group(0)
- await touch(1);await status(0);await touch(2);await status(13);await touch(2);await status(14)
- await page.clock.fastForward(4999);await touch(1);await status(14)
+ await touch(1);await status(0);await touch(2);await status(13);await touch(2);await status(13)
+ await page.clock.fastForward(4999);await touch(1);await status(13)
  await page.clock.fastForward(1);await touch(1);await status(0)
  await page.clock.fastForward(10000);await status(-1)
+ // The physical target chooses once on tap 3. More taps in this burst can
+ // neither replace its art and line nor restart the ten-second display.
+ for(let d=0;d<7;d++){
+  await choose(d)
+  await touch(2);await status(0)
+  await page.clock.fastForward(1000);await touch(1);await status(13)
+  const pair=()=>page.evaluate(()=>[$('#portrait').src,badge.src])
+  const combo=await pair()
+  await page.clock.fastForward(1000);await touch(5);await status(13)
+  assert.deepEqual(await pair(),combo)
+  await page.clock.fastForward(8999);await status(13)
+  await page.clock.fastForward(1);await status(-1)
+  if(d===6)await page.clock.fastForward(10000)
+  await ready()
+ }
+ await page.locator('#more').click();await page.locator('#reset').click();await page.locator('#more').click()
+ await choose(1)
  await page.clock.setSystemTime(new Date(2026,11,15,1,12,0))
  await touch(1);await status(12)
 
@@ -104,7 +138,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await page.goto(url+'?panel=week#fri')
  assert(await page.locator('#week').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周五')
- await page.goto(url+'?v=0.5.2&panel=seasons#tue')
+ await page.goto(url+'?v=0.5.3&panel=seasons#tue')
  assert(await page.locator('#seasons').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周二')
  // The overlay should use the selected weekday and consume the exit tap.
@@ -277,11 +311,11 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await page.clock.fastForward(9999);await frame('s1_7')
  await page.clock.fastForward(1);await frame('p1_0')
  await page.goto(url+'#mon')
- // The Valentine's Day double tap still allows triple and quintuple taps.
+ // A Valentine's Day replay can still upgrade to the single combo.
  await page.clock.setSystemTime(new Date(2027,1,14,9))
  await choose(5);await touch(2);await status(0)
  await choose(6);await touch(2);await frame('s7_7');await lights(64)
- await touch(1);await status(13);await touch(2);await status(14)
+ await touch(1);await status(13);await touch(2);await status(13)
  await page.locator('#more').press('Enter')
  assert(await page.locator('#memories').evaluate(b=>document.activeElement===b))
  await page.clock.fastForward(10000);await frame('end1')
@@ -321,6 +355,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
       panel!==previous||weather!==oldWeather)throw Error('Indirect diagnostic from '+before)
    count++
    tap.click()
+   await decoded()
   }
   const original=Math.random
   try{
@@ -328,11 +363,11 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
     setDay(d)
     switchPanel('tray')
     for(let g=0;g<3;g++){category(g);show();await verify()}
-    for(let i=0;i<18;i++){
-     const choices=[poses[d][i]].flat()
+    for(let i=0;i<events.length;i++){
+     const choices=poses[d][i]
      for(let j=0;j<choices.length;j++){
       Math.random=()=>(j+0.5)/choices.length
-      show(i);variants.add(badge.src);await verify()
+      show(i);variants.add(badge.hidden?$("#portrait").src:badge.src);await verify()
      }
     }
     switchPanel('week');show();await verify()
@@ -344,7 +379,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
   }finally{Math.random=original}
   return [count,variants.size]
  })
- assert.deepEqual(direct,[226,132])
+ assert.deepEqual(direct,[233,139])
  await ready()
  await page.goto(url+'?keys=expiry#sun')
  await group(0);await click(0);await ready()
@@ -364,8 +399,8 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await frame('p3_0')
  assert(await page.locator('#tray').isVisible())
  assert.deepStrictEqual(errors,[])
- console.log('PASS: 226 direct seven-tap diagnostic paths, delayed single tap, held frame, cancelled tap and trailing taps')
- console.log('PASS: 126 preview cases + 6 alternatives with captions, images, sample times, expiry, taps, midnight, 7 viewport widths')
+ console.log('PASS: 233 direct seven-tap diagnostic paths, delayed single tap, held frame, cancelled tap and trailing taps')
+ console.log('PASS: 18 events on 7 days, all 139 pairs, locked combos, 10s expiry, cooldown, midnight, 7 viewport widths')
  console.log('PASS: 7 memory tasks, 8 scores, 4 endings, 49 weather and holiday cards, fixed Lunar New Year scenes and gesture replay, 8 responsive widths, reset and storage fallback')
  }finally{await browser.close()}
 })()

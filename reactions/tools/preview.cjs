@@ -8,7 +8,7 @@ const txt=(t,x,y,size,fill)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" fon
 const write=(name,w,h,s)=>{const f=path.join(folder,path.basename(name)+'.svg');fs.writeFileSync(f,xml(w,h,s));cp.execFileSync('inkscape',[f,'--export-filename='+path.resolve('image',name+'.png')])}
 const sunday=JSON.parse(fs.readFileSync('image/独立表情/07_篝/事件/layout.json','utf8'))
 const extras=sunday.filter(r=>r.line)
-const sheetHeight=110+52*(Object.keys(lines[0]).length-1)+Math.ceil(extras.length/3)*60
+const sheetHeight=110+52*Object.keys(lines[0]).length+Math.ceil(extras.length/3)*60
 let sheet='<rect width="1416" height="'+sheetHeight+'" fill="#161624"/>',faces='<rect width="1512" height="538" fill="#edf0f5"/>'
 const names=Object.keys(lines[0]).slice(1)
 const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
@@ -26,7 +26,13 @@ if(holidays!==html.match(/^const lunarDates=\[(.+)\]$/m)[1])
  throw Error('春节日期在手环和预览中不一致')
 const poses=JSON.parse(html.match(/^const sundayFrames=(.*)$/m)[1])
 const eventNames=Array.from(html.split('const events=[')[1].split('\n]')[0].matchAll(/\['([^']+)'/g),m=>m[1])
-if(JSON.stringify(poses)!==JSON.stringify(sundayPoses)||names.join()!==eventNames.join())
+const slots=JSON.parse(html.match(/^const slots=(.*)$/m)[1])
+const combo=JSON.parse(lua.match(/^local comboFrames = (.*)$/m)[1].replace('{','[').replace('}',']'))
+const slotNames=eventNames.flatMap((name,i)=>slots[i]==='drink'?[]:Array.isArray(slots[i])?[name+' A',name+' B']:name)
+if(JSON.stringify(poses)!==JSON.stringify(sundayPoses)||names.join()!==slotNames.join()||
+   slots.length!==eventNames.length||slots.flat().filter(id=>id!=='drink').some((id,i)=>id!==i+1)||
+   slots[eventNames.indexOf('喝水提醒')]!=='drink'||
+   JSON.stringify(slots[eventNames.indexOf('连续点击')])!==JSON.stringify(combo))
  throw Error('HTML 预览的表情或台词顺序与手环不一致')
 const sundayFrames=frames[6].flatMap((f,i)=>[f].flat().map(k=>[names[i],k]))
 const mapped=sundayFrames.filter(([,id])=>typeof id==='string')
@@ -37,8 +43,8 @@ if(JSON.stringify(alternatives)!==JSON.stringify(extras.map(r=>[r.event,r.file.s
  throw Error('每个事件的第一张图使用基础台词，其余每张都需要单独的 line')
 const sundayBadge=(e,id)=>'e7_'+e+([frames[6][e-1]].flat()[0]===id?'':'_'+id)
 const memories=n=>Array.from({length:7},(_,i)=>img(i<n?'dot1':'dot0',55+12*i,468,10,10)).join('')
-function dial(d,frame,score,id,monthDay='12'+(13+d)){
- const digits='1008'+monthDay
+function dial(d,frame,score,id,monthDay='12'+(13+d),time='1008'){
+ const digits=time+monthDay
  let s=img('top',0,0,192,106)+img('bottom',0,386,192,104)+img(frame,0,106,192,280)+img('label'+d,36,435,120,30)+memories(score)
  ;[26,57,104,135,45,65,107,127].forEach((x,i)=>s+=img((i<4?'hours':'month')+digits[i],x,i<4?40:394,i<4?31:20,i<4?58:34))
  return '<clipPath id="dial'+id+'"><rect width="192" height="490" rx="96"/></clipPath><g clip-path="url(#dial'+id+')">'+s+'</g>'
@@ -46,11 +52,12 @@ function dial(d,frame,score,id,monthDay='12'+(13+d)){
 // Refresh the installer's existing 122 x 310 thumbnail, including the seven dots.
 write('../reactions/images/preview',122,310,'<g transform="scale('+122/192+' '+310/490+')">'+dial(2,'p2_0',1,'thumb')+'</g>')
 const board=(w,h)=>'<rect width="'+w+'" height="'+h+'" fill="#f4f1fa"/>'
-let week=board(1512,538),rain=week,finale=board(904,584)
+let week=board(1512,538),rain=week,water=week,finale=board(904,584)
 for(let d=1;d<=7;d++){
  const group='<g transform="translate('+(24+212*(d-1))+' 24)">'
  week+=group+dial(d,'p'+d+'_0',d-1,d)+'</g>'
  rain+=group+dial(d,'s'+d+'_1',d-1,d)+'</g>'
+ water+=group+dial(d,'drink'+d,d-1,d,undefined,'1500')+'</g>'
 }
 ;[2,4,6,7].forEach((score,i)=>{
  const title=['0–2 枚 · 空白页','3–5 枚 · 微笑','6 枚 · 书中星光','7 枚 · 最美好的回忆'][i]
@@ -58,6 +65,7 @@ for(let d=1;d<=7;d++){
 })
 write('一周预览',1512,538,week)
 write('雨天预览',1512,538,rain)
+write('喝水提醒',1512,538,water)
 write('周日结局',904,584,finale)
 // Real Lunar New Year examples: Saturday 2027-02-06 and Sunday 2034-02-19.
 let pair='<rect width="466" height="642" rx="28" fill="#fff3e5"/>'
@@ -89,21 +97,23 @@ for(let d=1;d<=7;d++){
  }
 }
 write('天气与节日',1512,2132,scenes)
-names.forEach((n,i)=>sheet+=txt(n,68,132+i*52,17,'#dbdcea'))
+names.concat('喝水提醒').forEach((n,i)=>sheet+=txt(n,68,132+i*52,17,'#dbdcea'))
+const waterY=109+52*names.length
 for(let d=1;d<=7;d++){
  const cx=226+181*(d-1),c=colors[d-1]
  sheet+=txt('周'+'一二三四五六日'[d-1],cx,39,15,c)+txt(lines[d-1].角色,cx,74,20,'#fffaf6')
  names.forEach((n,i)=>sheet+=img('e'+d+'_'+(i+1),cx-86,109+i*52,172,32))
+ sheet+='<clipPath id="drink'+d+'"><rect x="'+(cx-86)+'" y="'+waterY+'" width="172" height="32"/></clipPath><g clip-path="url(#drink'+d+')">'+img('drink'+d,cx-96,waterY-244,192,280)+'</g>'
  const e=2, k=frames[d-1][e-1]
  faces+='<g transform="translate('+(24+212*(d-1))+' 24)"><clipPath id="w'+d+'"><rect width="192" height="490" rx="96"/></clipPath><g clip-path="url(#w'+d+')">'+img('top',0,0,192,106)+img('bottom',0,386,192,104)+img('p'+d+'_'+k,0,106,192,280)+img('label'+d,36,435,120,30)+img('e'+d+'_'+e,10,350,172,32)
  const digits='100812'+(13+d)
  ;[26,57,104,135,45,65,107,127].forEach((x,i)=>faces+=img((i<4?'hours':'month')+digits[i],x,i<4?40:394,i<4?31:20,i<4?58:34))
  faces+=memories(d-1)+'</g></g>'
 }
-sheet+=txt('篝 · 其他动作',93,110+52*names.length+31,18,colors[6])
+sheet+=txt('篝 · 其他动作',93,waterY+53+31,18,colors[6])
 extras.forEach(({event,file},i)=>{
  const [id,action]=path.basename(file,'.png').split('_')
- const x=298+(i%3)*405,y=110+52*names.length+Math.floor(i/3)*60
+ const x=298+(i%3)*405,y=waterY+53+Math.floor(i/3)*60
  sheet+=txt(event+' · '+action,x,y+31,16,'#dbdcea')+img(sundayBadge(names.indexOf(event)+1,id),x+106,y+9,172,32)
 })
 write('角色台词总览',1416,sheetHeight,sheet)
@@ -120,15 +130,16 @@ for(let i=0;i<8;i++){
 }
 write('凤千早事件预览',900,1160,wed)
 // Include the original poses as well as the approved additions.
-const sunHeight=24+340*Math.ceil(sundayFrames.length/6)
-let sun='<rect width="1320" height="'+sunHeight+'" fill="#f5f1fc"/>'
+const sunHeight=24+340*5
+let sun='<rect width="1104" height="'+sunHeight+'" fill="#f5f1fc"/>'
+sundayFrames.push(['喝水提醒','drink'])
 sundayFrames.forEach(([event,id],i)=>{
  const e=names.indexOf(event)+1
- const x=24+216*(i%6),y=24+340*Math.floor(i/6)
+ const x=24+216*(i%5),y=24+340*Math.floor(i/5)
  sun+='<g transform="translate('+x+' '+y+')"><clipPath id="s'+i+'"><rect width="192" height="280" rx="30"/></clipPath><g clip-path="url(#s'+i+')">'+
-  img('p7_'+id,0,0,192,280)+img(sundayBadge(e,id),10,244,172,32)+'</g>'+txt(event,96,310,19,'#312341')+'</g>'
+  (id==='drink'?img('drink7',0,0,192,280):img('p7_'+id,0,0,192,280)+img(sundayBadge(e,id),10,244,172,32))+'</g>'+txt(event,96,310,19,'#312341')+'</g>'
 })
-write('篝事件预览',1320,sunHeight,sun)
+write('篝事件预览',1104,sunHeight,sun)
 write('03_鳳 ちはや_补绘',1360,812,portraits)
 const rows=JSON.parse(fs.readFileSync('image/独立表情/sprites.json','utf8'))
 let grid='<rect width="1396" height="1298" fill="#f0ede8"/>'

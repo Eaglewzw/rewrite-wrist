@@ -19,7 +19,7 @@ const colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5
 // Clock, full-length portraits and weekday layers are source PNGs in assets.
 const people=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝']
 const events=['轻点人物','晃动手腕','走路','早晨见面','闹钟到点','心率较快','心率较慢','元气值较低',
-  '午饭时间','午后小憩','放学回家','晚安','深夜轻点','连点三次','连点五次','电量偏低','许愿时刻','万步达成']
+  '午饭时间','午后小憩','放学回家','晚安','深夜轻点','连续点击 A','连续点击 B','电量偏低','许愿时刻','万步达成']
 const lines=JSON.parse(fs.readFileSync('reactions/角色台词.json','utf8'))
 const matrix=people.map(name=>events.map(key=>lines.find(r=>r.角色===name)?.[key]))
 if(lines.length!==7 || lines.some((r,i)=>r.角色!==people[i]||Object.keys(r).slice(1).join()!==events.join()) ||
@@ -116,7 +116,7 @@ for(const {event,index,line} of sprites.filter(r=>r.line!==undefined)){
 require('./memories.cjs')({svg,img,star,colors,ink,white,gold,input,sprites,usedLines,
   output:(name,markup)=>write(path.join(dir,name+'.svg'),markup)})
 require('./diagnostics.cjs')({svg,star,ink,output:(name,markup)=>write(path.join(dir,name+'.svg'),markup)})
-const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg')&&(!memoriesOnly||/^(goal|dot|end|s\d_|diag)/.test(n)))
+const files=fs.readdirSync(dir).filter(n=>n.endsWith('.svg')&&(!memoriesOnly||/^(goal|dot|end|s\d_|diag|drink)/.test(n)))
 const commands=files.map(n=>'file-open:'+n+';export-filename:'+n.replace('.svg','.png')+';export-do;file-close').join('\n')
 execFileSync('inkscape',['--shell'],{cwd:dir,input:commands+'\nquit\n',timeout:120000,stdio:['pipe','ignore','inherit']})
 for(const f of files){const n=f.replace('.svg','.png');fs.copyFileSync(path.join(dir,n),assets+'/'+n)}

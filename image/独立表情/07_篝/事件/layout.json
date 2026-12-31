@@ -11,9 +11,9 @@
   {"event":"晚安","file":"B01_闭眼入睡.png"},
   {"event":"深夜轻点","file":"P13_银白发色与原帧光板.png","box":[-19,-21,342,318]},
   {"event":"深夜轻点","file":"A03_趴看屏幕.png","line":"再看一行就睡","transform":[44,-18,1.94]},
-  {"event":"连点三次","file":"R04_含羞垂眸.png","transform":[3,5,1.1]},
-  {"event":"连点五次","file":"R05_抿嘴抗议.png"},
-  {"event":"连点五次","file":"S05_叉腰反驳.png","line":"轮到篝点你了"},
+  {"event":"连续点击 A","file":"R04_含羞垂眸.png","transform":[3,5,1.1]},
+  {"event":"连续点击 B","file":"R05_抿嘴抗议.png"},
+  {"event":"连续点击 B","file":"S05_叉腰反驳.png","line":"轮到篝点你了"},
   {"event":"电量偏低","file":"A06_抱罐发呆.png","transform":[3,26,1.42]},
   {"event":"万步达成","file":"R06_捧住地球.png"},
   {"event":"万步达成","file":"D06_回眸托地球_半身.png","line":"陪篝绕地球吧","transform":[5,3,1.09]}

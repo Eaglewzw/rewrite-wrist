@@ -10,11 +10,13 @@ if (-not ('Rewrite.IndexedRle' -as [type])) {
     Add-Type -Path (Join-Path $PSScriptRoot 'IndexedRle.cs')
 }
 $png = @(Get-ChildItem -LiteralPath $Source -Filter '*.png' -File | Sort-Object Name)
-# Mi Create reuses resource IDs after 256 files. Precompose all 132 pairs.
+# Mi Create reuses resource IDs after 256 files. Precompose 132 pairs,
+# keep the seven drink cards as-is and pack the six small goal labels together.
 $weekday = '^[pe][1-6]_(?:[1-9]|1[0-8])$'
 $captions = @{}
 $sources = @{}
 foreach ($f in $png) {
+    if ($f.BaseName -match '^goal[1-6]$') { continue }
     if ($f.BaseName -match $weekday -and $f.BaseName.StartsWith('e')) {
         $captions['p'+$f.BaseName.Substring(1)] = $f
     } elseif ($f.BaseName -notmatch '^e7_') { $sources[$f.BaseName] = $f }
@@ -41,12 +43,27 @@ for ($i = 0; $i -lt $sunday.Count; $i++) {
 if ($captions.Count -ne 132 -or @($captions.Keys | Where-Object { -not $sources[$_] }).Count) {
     throw 'Expected 132 portrait/caption pairs'
 }
+$sources['goals'] = $null
 $target = (New-Item -ItemType Directory -Path $Destination -Force).FullName
 $size = 0
 foreach ($name in ($sources.Keys | Sort-Object)) {
     $f = $sources[$name]
-    $bmp = [Drawing.Bitmap]::new($f.FullName)
+    $bmp = if ($name -eq 'goals') { [Drawing.Bitmap]::new(1152,32) }
+           else { [Drawing.Bitmap]::new($f.FullName) }
     try {
+        if ($name -eq 'goals') {
+            # Each column spans the screen, with 10 px transparent padding on either side.
+            $graphics = [Drawing.Graphics]::FromImage($bmp)
+            try {
+                foreach ($day in 1..6) {
+                    $badge = [Drawing.Bitmap]::new((Join-Path $Source "goal$day.png"))
+                    try {
+                        if ($badge.Width -ne 172 -or $badge.Height -ne 32) { throw "Invalid goal $day" }
+                        $graphics.DrawImageUnscaled($badge, [int](10 + ($day - 1) * 192), 0)
+                    } finally { $badge.Dispose() }
+                }
+            } finally { $graphics.Dispose() }
+        }
         if ($captions.ContainsKey($name)) {
             $badge = [Drawing.Bitmap]::new($captions[$name].FullName)
             try {
@@ -68,6 +85,10 @@ foreach ($name in ($sources.Keys | Sort-Object)) {
     } finally { $bmp.Dispose() }
     [IO.File]::WriteAllBytes((Join-Path $target ($name+'.rle')), $bytes)
     $size += $bytes.Length
+}
+foreach ($day in 1..6) {
+    $legacy = Join-Path $target "goal$day.rle"
+    if (Test-Path -LiteralPath $legacy -PathType Leaf) { Remove-Item -LiteralPath $legacy }
 }
 # Older build directories contain e1_1.rle ... e7_18_D06.rle. Only retire a
 # generated badge for which we have both input files and a packed replacement.

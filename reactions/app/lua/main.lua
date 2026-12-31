@@ -26,9 +26,11 @@ image("bottom", 0, 386, 192, 104)
 -- Decorative reaction thresholds; these do not generate alarms.
 local cfg = { fast = 110, slow = 55, energy = 30, steps = 20, shake = true, battery = 20 }
 -- columns: tap, shake, walk, morning, scheduled alarm, fast, slow, vitality
--- lunch, nap, home, bedtime, late tap, triple, quintuple, battery, wish, 10k
--- Monday to Saturday use the event number directly as the portrait ID.
+-- lunch, nap, home, bedtime, late tap, combo A/B, battery, wish, 10k
+-- Keep both art IDs for the same gesture. Sunday has a third variation.
 local sundayFrames = {{2,"A01","A05"},3,"W03","W10","alarm",4,5,{"W02","A02"},"B08","W07","W09","B01",{"P13","A03"},"R04",{"R05","S05"},"A06",1,{"R06","D06"}}
+local comboFrames = {14,15}
+local sundayCombo = {sundayFrames[14],sundayFrames[15][1],sundayFrames[15][2]}
 local day, ready, active = 1, false, true
 local portrait = image("p1_0", 0, 106, 192, 280)
 local weekday = image("label1", 36, 435, 120, 30)
@@ -115,7 +117,8 @@ local function remember()
     return true
 end
 local untilTime, current = 0, 0
-local recent, priority = {}, {6,5,3,2,4,3,3,1,2,2,2,2,6,6,6,2,3,3,7,5,8}
+-- Event 22 is a quiet hydration reminder. Gestures and alarms can interrupt it.
+local recent, priority = {}, {6,5,3,2,4,3,3,1,2,2,2,2,6,6,6,2,3,3,7,5,8,1}
 local shown, taps, logoTaps = {}, 0, 0
 local tapStart, logoStart, logoLast = 0, 0, 0
 local fridayTap, pendingEnding, previewWeather
@@ -135,7 +138,12 @@ local function card(name,overlay,isProbe)
     current,untilTime = isProbe and 19 or 20, os.time()+displaySeconds
     if overlay then
         portrait:set {src=source("p"..day.."_0")}
-        badge:set {src=source(name)}
+        -- The root clips the six padded goal labels to one 192 px column.
+        if isProbe then
+            badge:set {src=source(name), x=10, w=172}
+        else
+            badge:set {src=source(name), x=(1-day)*192, w=6*192}
+        end
         badge:clear_flag(lvgl.FLAG.HIDDEN)
     else
         badge:add_flag(lvgl.FLAG.HIDDEN)
@@ -162,9 +170,8 @@ end
 local function react(event, cooldown, upgrade)
     if not ready or not active or current==21 or logoTaps>0 then return false end
     local now = os.time()
-    -- The first tap starts the five-second gate. An accepted gesture can
-    -- upgrade on taps three and five, plus tap two on Valentine's Day.
-    local key = (event>=13 and event<=15) and 1 or event
+    -- Only the first tap starts the five-second gate. A burst upgrades once.
+    local key = (event==13 or event==14) and 1 or event
     if not upgrade and recent[key] and now>=recent[key] and now - recent[key] < cooldown then return false end
     if now < untilTime and current ~= event and
         (priority[current] > priority[event] or (key~=1 and priority[current]==priority[event])) then return false end
@@ -172,7 +179,9 @@ local function react(event, cooldown, upgrade)
     untilTime, current = now+displaySeconds, event
     -- All reaction frames include their own captions. The Sunday alarm has
     -- the same pose as a shake but a separate, precomposited asset.
-    local frame = day==7 and chooseFrame(sundayFrames[event],now) or event
+    local options = day==7 and sundayFrames[event] or event
+    if event==14 then options = day==7 and sundayCombo or comboFrames end
+    local frame = chooseFrame(options,now)
     badge:add_flag(lvgl.FLAG.HIDDEN)
     portrait:set {src = source("p"..day.."_"..frame)}
     return true
@@ -282,13 +291,12 @@ portrait:onevent(lvgl.EVENT.SHORT_CLICKED, function()
                 if remember() and day==7 then pendingEnding=true end
             end
         end
-    else
+    elseif taps<3 then
         taps=taps+1
         if taps==2 then
             if springWeekend or holiday==7 then showHoliday(now) end
         end
         if taps==3 then react(14,5,true) end
-        if taps==5 then react(15,5,true); taps=0 end
     end
 end)
 
@@ -306,7 +314,7 @@ weekday:onevent(lvgl.EVENT.SHORT_CLICKED,function()
             fridayTap=nil
         else fridayTap=now end
     end
-    card("goal"..day,true)
+    card("goals",true)
 end)
 
 -- Opt-in, local-only persistence check, separate from the weekly snapshots.
@@ -584,8 +592,13 @@ local function tick()
     for _,slot in ipairs(schedule) do
         if minute>=slot[1] and minute<slot[2] and once(slot[3],3600) then return end
     end
-    if energy and energy<cfg.energy and hour>=12 and hour<21 then
-        once(8,3600)
+    if energy and energy<cfg.energy and hour>=12 and hour<21 and once(8,3600) then return end
+    -- One per visible half-hour window. Never catch up missed slots or wake
+    -- the screen. The daily shown table also survives a screen off/on cycle.
+    if hour>=9 and hour<=19 and hour%2==1 and minute%60<30 and not shown[30+hour] then
+        shown[30+hour]=true
+        card("drink"..day)
+        current=22
     end
 end
 dataman.subscribe("timeSecond", root, tick)

@@ -44,7 +44,8 @@ function verify(face, dir) {
       throw Error('Missing or mismatched payload: ' + name)
   }
   for (const name of ['top', 'bottom', 'label6', 'p6_0', 'p6_1', 'p7_0',
-      'p7_alarm', 'dot0', 'dot1', 'goal5', 'end1', 'end2', 'end3', 'end4', 's1_1', 's7_7',
+      'p7_alarm', 'dot0', 'dot1', 'goals', 'end1', 'end2', 'end3', 'end4', 's1_1', 's7_7',
+      ...Array.from({length:7},(_,i)=>'drink'+(i+1)),
       's6_6', 's7_6', 's1_7','diag','diagOn','diagOff','diagNA','diagOld','diagDash','diagC','diagF',
       ...Array.from({length:10},(_,i)=>'diag'+i)]) {
     if (!entries.has('lua/' + name + '.rle')) throw Error('Missing resource: ' + name)
