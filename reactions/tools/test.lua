@@ -93,11 +93,15 @@ local function moment(y,m,d,h,min,s)
 end
 local now=moment(2026,12,14)
 os.time=function() return now end
-local motion
+local motion,rate,rejectRate
 package.preload.topic=function() return {subscribe=function(ch,_,fn)
  assert(ch=="sensor_accel")
  motion=fn
- return {frequency=function(_,n) assert(n==50) end, unsubscribe=function() motion=nil end}
+ return {frequency=function(_,n)
+    assert(n==50 or n==5)
+    if rejectRate==n then return false end
+    rate=n
+ end, unsubscribe=function() motion=nil;rate=nil end}
 end} end
 local function timeAt(d,h,m,s)
     now=moment(2026,12,13+d,h,m,s)
@@ -210,10 +214,10 @@ start()
 local firstSunday=true
 for d=1,7 do
  local function reaction(e) check(d,e,expected(d,e)) end
- local function lastsTen(e)
+ local function duration(e)
   reaction(e)
   advance(5);reaction(e)
-  advance(4);reaction(e)
+  if e==1 then advance(4);reaction(e) end
   advance(1)
   if d==7 and e==1 and firstSunday then
    firstSunday=false
@@ -221,56 +225,57 @@ for d=1,7 do
   end
   check(d,0,0)
  end
- timeAt(d,7,0)
+ timeAt(d,8,30)
  subscriptions.dateWeek(d%7)
  expect(96,450,"label"..d)
  check(d,0,0)
- advance(1);lastsTen(4)
+ advance(1);duration(4)
  tap(96,60,"short");tap(96,245,"swipe");advance(3);frame("s"..d.."_1");advance(10);check(d,0,0)
- tap(96,200,"short");lastsTen(1)
- shake();lastsTen(2)
- subscriptions.healthStepCount(10);advance(10);subscriptions.healthStepCount(32);lastsTen(3)
+ tap(96,200,"short");duration(1)
+ shake();duration(2)
+ subscriptions.healthStepCount(10);advance(10);subscriptions.healthStepCount(32);duration(3)
  subscriptions.healthHeartRate(0);check(d,0,0)
- subscriptions.healthHeartRate(125);lastsTen(6)
+ subscriptions.healthHeartRate(125);duration(6)
  subscriptions.healthHeartRate(130);check(d,0,0)
- subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(50);lastsTen(7)
- subscriptions.AppAlarmHour(7);subscriptions.AppAlarmMinute(2);advance(60-now%60);lastsTen(5)
- advance(6*3600);frame("drink"..d);advance(10)
+ subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(50);duration(7)
+ subscriptions.AppAlarmHour(8);subscriptions.AppAlarmMinute(32);timeAt(d,8,32);advance(0);duration(5)
+ timeAt(d,13,0);advance(0);frame("drink"..d);advance(10)
  subscriptions.healthMiscSevenDaysVitalityValue(50);advance(1);check(d,0,0)
- subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);lastsTen(8)
+ subscriptions.healthMiscSevenDaysVitalityValue(10);advance(1);duration(8)
  -- A tap after 4 s is ignored, a tap after 5 s restarts the entire response.
  tap(96,200,"short");advance(4);tap(96,200,"short");advance(6);check(d,0,0)
- tap(96,200,"short");advance(5);tap(96,200,"short");lastsTen(1)
- shake();lastsTen(2);advance(1);shake();check(d,0,0)
+ tap(96,200,"short");advance(5);tap(96,200,"short");duration(1)
+ shake();duration(2);advance(5);shake();check(d,0,0)
  advance(1);shake();reaction(2)
  tap(96,200,"short");reaction(1)
  ScreenStateChangedCB("ON","OFF");assert(not motion)
  check(d,0,0)
  ScreenStateChangedCB("OFF","ON");assert(motion);check(d,0,0)
- subscriptions.healthStepCount(100);advance(1);subscriptions.healthStepCount(120);lastsTen(3)
- advance(30);subscriptions.healthStepCount(130);advance(49);subscriptions.healthStepCount(150);check(d,0,0)
- advance(1);subscriptions.healthStepCount(170);lastsTen(3)
+ subscriptions.healthStepCount(100);advance(1);subscriptions.healthStepCount(120);duration(3)
+ advance(30);subscriptions.healthStepCount(130);advance(53);subscriptions.healthStepCount(150);check(d,0,0)
+ advance(1);subscriptions.healthStepCount(170);duration(3)
  for _,pair in ipairs({{125,6},{50,7}}) do
-  subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(pair[1]);lastsTen(pair[2])
-  subscriptions.healthHeartRate(80);advance(289);subscriptions.healthHeartRate(pair[1]);check(d,0,0)
-  advance(1);subscriptions.healthHeartRate(pair[1]);lastsTen(pair[2])
+  subscriptions.healthHeartRate(80);subscriptions.healthHeartRate(pair[1]);duration(pair[2])
+  subscriptions.healthHeartRate(80);advance(293);subscriptions.healthHeartRate(pair[1]);check(d,0,0)
+  advance(1);subscriptions.healthHeartRate(pair[1]);duration(pair[2])
  end
 end
 for d=1,7 do
  local function checkEvent(e) check(d,e,expected(d,e)) end
  local function idle() check(d,0,0) end
- local function ten(e)
-  checkEvent(e);advance(9);checkEvent(e);advance(1);idle()
+ local function hold(e)
+  checkEvent(e);advance((e==1 or e==13 or e==14) and 9 or 5);checkEvent(e);advance(1);idle()
  end
  timeAt(d,0,0)
  subscriptions.dateWeek(d%7)
  subscriptions.AppAlarmHour(20);subscriptions.AppAlarmMinute(5)
- advance(1);idle();clicks(1);ten(13)
+ advance(1);idle();clicks(1);hold(13)
  timeAt(d,5,59,59);advance(0);idle()
- advance(1);ten(4)
+ advance(1);idle();clicks(1);hold(1)
+ timeAt(d,8,29,59);advance(0);idle();advance(1);hold(4)
  -- Retry after waking must not repeat a completed greeting.
  ScreenStateChangedCB("ON","OFF");ScreenStateChangedCB("OFF","ON");idle()
- timeAt(d,10,0);clicks(3);ten(14)
+ timeAt(d,10,0);clicks(3);hold(14)
  for variant=1,(d==7 and 3 or 2) do
   choice=1
   clicks(2);advance(1)
@@ -285,37 +290,34 @@ for d=1,7 do
  end
  choice=1
  clicks(2);advance(3);clicks(3);checkEvent(1)
- advance(2);clicks(1);ten(1)
+ advance(2);clicks(1);hold(1)
  clicks(2);ScreenStateChangedCB("ON","OFF");clicks(3);idle()
  ScreenStateChangedCB("OFF","ON");clicks(1);idle();advance(5)
- clicks(1);ten(1)
+ clicks(1);hold(1)
  subscriptions.systemStatusBattery(0);advance(1);idle()
  subscriptions.systemStatusBattery(20);advance(1);idle()
  subscriptions.systemStatusBattery(255);advance(1);idle()
  clicks(1);subscriptions.systemStatusBattery(19);advance(9);checkEvent(1)
- advance(1);ten(16)
+ advance(1);hold(16)
  subscriptions.systemStatusBattery(18);advance(1);idle()
  subscriptions.systemStatusBattery(9);advance(1);idle()
  subscriptions.systemStatusBattery(80)
  timeAt(d,11,0);advance(0);frame("drink"..d);advance(10);idle()
- for _,slot in ipairs({{11,11,17},{11,30,9},{14,0,10},{17,0,11},{21,0,12}}) do
+ for _,slot in ipairs({{11,11,17},{12,0,9},{14,0,10},{17,30,11},{23,30,12}}) do
+  if slot[1]==17 then timeAt(d,17,0);advance(0);frame("drink"..d);advance(6);idle() end
   timeAt(d,slot[1],slot[2]);advance(-1);idle()
-  advance(1)
-  if slot[1]==17 then
-   checkEvent(11);advance(9);checkEvent(11);advance(1);frame("drink"..d);advance(10)
-  else ten(slot[3]) end
-  advance(1);idle()
+  advance(1);hold(slot[3]);advance(1);idle()
  end
  subscriptions.healthStepCount(9980);advance(1);subscriptions.healthStepCount(10000)
- advance(1);ten(18);subscriptions.healthStepCount(10001);advance(1);idle()
- timeAt(d,23,59,59);clicks(2);checkEvent(1)
+ advance(1);hold(18);subscriptions.healthStepCount(10001);advance(1);idle()
+ timeAt(d,23,59,59);clicks(2);checkEvent(13)
 end
 choice=2
 reload(7,2,0)
 local function alternate(event,id)
  check(7,event,id)
  choice=1
- advance(9);check(7,event,id)
+ advance((event==1 or event==13 or event==14) and 9 or 5);check(7,event,id)
  advance(1);check(7,0,0)
  choice=2
 end
@@ -366,11 +368,14 @@ shake();check(7,2,3)
 timeAt(8);subscriptions.dateWeek(1);check(1,0,0)
 -- No delayed greeting after the end of a time window. A blocked greeting
 -- can still play during its window once the higher-priority reply finishes.
-for _,ending in ipairs({{10,0},{11,12},{13,0},{15,0},{19,0}}) do
- reload();timeAt(1,ending[1],ending[2]);advance(0)
- if ending[1]==10 then check(1,0,0) else frame("drink1") end
+for _,slot in ipairs({{8,30,4},{11,11,17},{12,0,9},{14,0,10},{17,30,11},{23,30,12}}) do
+ local h,m,e=slot[1],slot[2],slot[3]
+ reload(1,h,m);ScreenStateChangedCB("ON","OFF")
+ advance(59);ScreenStateChangedCB("OFF","ON");check(1,e,e)
+ reload(1,h,m);ScreenStateChangedCB("ON","OFF")
+ advance(60);ScreenStateChangedCB("OFF","ON");check(1,0,0)
 end
-reload();timeAt(1,11,29,58);clicks(1);advance(2);check(1,1,1)
+reload();timeAt(1,11,59,58);clicks(1);advance(2);check(1,1,1)
 advance(8);check(1,9,9)
 reload()
 for m = 0,1439 do
@@ -413,13 +418,11 @@ local function cycle()
     ScreenStateChangedCB("OFF","ON")
 end
 -- Normal operation shows at most one card per slot, across standby and
--- repeated ticks. Timed greetings win at 09:00 and 17:00.
+-- repeated ticks. The 08:30 and 17:30 greetings have independent windows.
 resetDisk();reload(2,8,59)
 for _,hour in ipairs({9,11,13,15,17,19}) do
     timeAt(2,hour,0);advance(0)
-    if hour==9 then check(2,4,4);advance(10) end
-    if hour==17 then check(2,11,11);advance(10) end
-    frame("drink2");advance(9);frame("drink2");advance(1);check(2,0,0)
+    frame("drink2");advance(5);frame("drink2");advance(1);check(2,0,0)
     cycle();advance(60);check(2,0,0)
 end
 timeAt(2,20,0);advance(0);check(2,0,0)
@@ -427,11 +430,47 @@ timeAt(3,15,0);advance(0);frame("drink3");cycle();check(3,0,0)
 reload(3,14,59);ScreenStateChangedCB("ON","OFF")
 timeAt(3,15,0);advance(0);check(3,0,0)
 timeAt(3,15,30);ScreenStateChangedCB("OFF","ON");check(3,0,0)
-reload(3,15,29);cycle();frame("drink3");clicks(1);check(3,1,1)
+reload(3,15,0);advance(59);frame("drink3");clicks(1);check(3,1,1)
 reload(3,15,0);subscriptions.AppAlarmHour(15);subscriptions.AppAlarmMinute(0)
-advance(0);check(3,5,5);advance(10);frame("drink3")
-reload(3,11,11);advance(0);check(3,17,17);advance(10);frame("drink3")
+advance(0);check(3,5,5);advance(6);check(3,0,0);advance(3);frame("drink3")
+reload(3,11,11);advance(0);check(3,17,17);advance(10);check(3,0,0)
 reload(3,15,29);timeAt(3,15,29,54);clicks(1);advance(10);check(3,0,0)
+-- 23:30 is one automatic goodnight. Only the user's tap can start the
+-- different late reply, even if that tap arrives before the first tick.
+resetDisk();reload(2,23,29);timeAt(2,23,29,59);advance(0);check(2,0,0)
+advance(1);check(2,12,12);advance(5);check(2,12,12);advance(1);check(2,0,0)
+cycle();check(2,0,0);clicks(1);check(2,13,13);advance(9);check(2,13,13)
+advance(1);check(2,0,0);cycle();check(2,0,0)
+timeAt(3,0,0);advance(0);check(3,0,0);advance(60);check(3,0,0)
+clicks(1);check(3,13,13);advance(10);check(3,0,0)
+timeAt(3,5,59);clicks(1);check(3,13,13)
+timeAt(3,6,0);advance(0);check(3,0,0);clicks(1);check(3,1,1)
+reload(2,23,32);clicks(1);check(2,13,13);advance(10);check(2,0,0)
+reload(2,23,30);advance(0);check(2,12,12)
+advance(2);clicks(1);advance(9);check(2,13,13);advance(1);check(2,0,0)
+-- Samples straddling the previous minute's edge, including samples received
+-- with the screen off, and a batch of two wrist movements without any click.
+resetDisk();reload(2);subscriptions.healthStepCount(10);advance(40)
+subscriptions.healthStepCount(14);advance(27);subscriptions.healthStepCount(34)
+check(2,3,3);progress(2);advance(6);check(2,0,0)
+reload(2);subscriptions.healthStepCount(100);ScreenStateChangedCB("ON","OFF")
+advance(20);subscriptions.healthStepCount(122);check(2,0,0)
+ScreenStateChangedCB("OFF","ON");check(2,3,3);advance(6);check(2,0,0)
+reload(2);subscriptions.healthStepCount(90);ScreenStateChangedCB("ON","OFF")
+advance(30);subscriptions.healthStepCount(110);advance(60);ScreenStateChangedCB("OFF","ON");check(2,0,0)
+reload(4);motion(nil,0,{x=0,y=0,z=9.8})
+motion(nil,0,{{x=0,y=0,z=23},{x=0,y=0,z=10},{x=0,y=0,z=10},{x=0,y=0,z=22}})
+check(4,2,2);advance(6);check(4,0,0)
+reload(4,10,0);ScreenStateChangedCB("ON","OFF")
+subscriptions.healthStepCount(10002);advance(20);ScreenStateChangedCB("OFF","ON")
+check(4,18,18);advance(6);cycle();check(4,0,0)
+-- A later alarm has its own window. Neither consumes the morning greeting.
+reload(2,8,30);subscriptions.AppAlarmHour(8);subscriptions.AppAlarmMinute(30)
+advance(0);check(2,5,5);advance(6);check(2,0,0);advance(3);check(2,4,4)
+subscriptions.AppAlarmHour(10);subscriptions.AppAlarmMinute(0)
+timeAt(2,10,29);advance(0);check(2,5,5);advance(6);check(2,0,0)
+reload(2,10,30);subscriptions.AppAlarmHour(10);subscriptions.AppAlarmMinute(0)
+advance(0);check(2,0,0)
 for d=1,6 do
     resetDisk();reload(d)
     clicks(1,450);overlay("goal"..d);progress(0)
@@ -678,7 +717,7 @@ end
 for scene,codes in ipairs({{3,4,7,8,9,10,19,301},{6,13,14,15,16,17,33},{0,1,2,18,20,29,30,53}}) do
     for _,code in ipairs(codes) do
         reload();conditions(code,35,0,1);frame("s1_"..scene)
-        advance(9);frame("s1_"..scene);advance(1);check(1,0,0)
+        advance(5);frame("s1_"..scene);advance(1);check(1,0,0)
         cycle();advance(10);check(1,0,0)
     end
 end
@@ -728,7 +767,7 @@ local function localDay(y,m,d)
     return w==0 and 7 or w
 end
 local function finalCard(day,name)
-    frame(name);advance(9);frame(name);advance(1);check(day,0,0)
+    frame(name);advance(5);frame(name);advance(1);check(day,0,0)
     cycle();advance(1);check(day,0,0)
 end
 for i,md in ipairs({502,726,824,217,618,1223}) do
@@ -745,7 +784,7 @@ for i,md in ipairs({129,217,206,126,213,203,123,211,131,219,208,128,215,204,124,
     local d=localDay(2024+i,math.floor(md/100),md%100)
     if i==2 then
         clicks(1);advance(9);check(2,1,1)
-        advance(1);frame("s4_4");advance(9);frame("s4_4");advance(1)
+        advance(1);frame("s4_4");advance(5);frame("s4_4");advance(1);check(2,0,0);advance(3)
     else advance(1) end
     finalCard(d,"s"..d.."_6")
 end
@@ -753,15 +792,15 @@ local beyond=localDay(2041,2,12);advance(1);check(beyond,0,0)
 -- The cooldown is measured from a real display, not a fixed wall-clock
 -- slot. Sleep skips missed intervals. An explicit replay is always allowed.
 for _,date in ipairs({{12,25,5},{2,6,6},{2,14,7}}) do
-    now=moment(2027,date[1],date[2],1,15)
+    now=moment(2027,date[1],date[2],0,59,50)
     start()
     local d=tonumber(hostDate("%w",now));if d==0 then d=7 end
     local name="s"..d.."_"..date[3]
     advance(0);frame(name);advance(7199);check(d,0,0)
     advance(1);frame(name);advance(10);check(d,0,0)
     ScreenStateChangedCB("ON","OFF");advance(12*3600)
-    ScreenStateChangedCB("OFF","ON");frame(name)
-    advance(10);frame("drink"..d);advance(10);check(d,0,0)
+    ScreenStateChangedCB("OFF","ON");frame("drink"..d)
+    advance(9);frame(name);advance(6);check(d,0,0)
     advance(24*3600);frame("drink"..(d%7+1));advance(10);check(d%7+1,0,0)
 end
 now=moment(2027,2,14,1,1);start();advance(0);frame("s7_7")
@@ -783,7 +822,7 @@ for _,date in ipairs({{2027,2,6,6},{2034,2,19,7}}) do
     local key="s"..d.."_6"
     math.random=function() error("Unexpected random draw in a holiday card") end
     assert(localDay(date[1],date[2],date[3])==d)
-    advance(1);frame(key);advance(9);frame(key)
+    advance(1);frame(key);advance(5);frame(key)
     advance(1);check(d,0,0);cycle();check(d,0,0)
     math.random=function() return 1 end
     clicks(2);frame(key);advance(9);frame(key);advance(1)
@@ -871,7 +910,7 @@ for d=1,7 do
     advance(9);directDiagnostic()
     reload(d);clicks(1,450);advance(9);directDiagnostic()
     reload(d);clicks(1);advance(9);directDiagnostic()
-    reload(d,15,0);advance(0);frame("drink"..d);advance(9);directDiagnostic()
+    reload(d,15,0);advance(0);frame("drink"..d);advance(5);directDiagnostic()
 end
 localDay(2027,2,14);advance(1);frame("s7_7");directDiagnostic()
 -- All storage badges, including failed probes, can lead straight to the
@@ -940,6 +979,129 @@ for _,date in ipairs({{2,17,5},{12,25,2},{2,14,8},{10,3,0}}) do
     localDay(2026,date[1],date[2]);advance(1);advance(10);clicks(7,22)
     for i=0,3 do visible(22+i%2*76,211+math.floor(i/2)*28,"dot"..math.floor(date[3]/2^i)%2) end
 end
+-- Verify the exact options-table call which worked on the wearer's band.
+-- The preceding tests intentionally run without the hardware module.
+do
+    resetDisk()
+    local count,failed,badArgs,nested=0,false,false,false
+    package.loaded.vibrator=nil
+    package.preload.vibrator=function()
+        return {type={KEY_BOARD=2,WATCH_FACE=3},start=function(options,...)
+            count=count+1
+            if type(options)~="table" or options.type~=2 or options["repeat"]~=false or select("#",...)~=0 then
+                badArgs=true
+            end
+            if failed then error("driver unavailable") end
+            if nested then
+                motion(nil,0,{x=1,y=2,z=3})
+                ScreenStateChangedCB("OFF","ON")
+            end
+        end}
+    end
+    local function init(h,m)
+        count=0
+        reload(2,h,m)
+        subscriptions.systemStatusDisturb(0)
+        assert(count==0)
+    end
+    for _,hm in ipairs({{8,30},{9,0},{11,0},{11,11},{12,0},{13,0},{14,0},{15,0},{17,0},{17,30},{19,0},{23,30}}) do
+        init(hm[1],hm[2]);advance(0);assert(count==1)
+        -- A given minute has at most one scheduled card.
+        advance(5);cycle();advance(4);advance(60);cycle();assert(count==1,hm[1]..":"..hm[2])
+    end
+    init(8,29);ScreenStateChangedCB("ON","OFF")
+    advance(60);advance(28);assert(count==0)
+    ScreenStateChangedCB("OFF","ON");check(2,4,4);assert(count==1)
+    cycle();advance(60);assert(count==1)
+    init(8,30);ScreenStateChangedCB("ON","AOD")
+    advance(1800);assert(count==0)
+    ScreenStateChangedCB("AOD","ON");frame("drink2");assert(count==1)
+    init(12,0);ScreenStateChangedCB("ON","OFF");advance(1800)
+    ScreenStateChangedCB("OFF","ON");check(2,0,0);assert(count==0)
+    init(9,0);subscriptions.systemStatusDisturb(1);advance(0);frame("drink2");assert(count==0)
+    subscriptions.systemStatusDisturb(0);timeAt(2,11,0);advance(0);assert(count==1)
+    init(11,11);advance(0);check(2,17,17);advance(9);check(2,0,0);assert(count==1)
+    init(8,30);subscriptions.AppAlarmHour(8);subscriptions.AppAlarmMinute(30)
+    advance(0);check(2,5,5);advance(9);check(2,4,4);assert(count==0)
+    init(10,0);clicks(3);advance(10);shake();advance(6)
+    subscriptions.healthStepCount(50);advance(10);subscriptions.healthStepCount(72)
+    check(2,3,3);advance(6);clicks(7,22);frame("diag");advance(10);assert(count==0)
+    subscriptions.healthStepCount(10000);advance(1);check(2,18,18);assert(count==1)
+    subscriptions.systemStatusBattery(19);advance(9);check(2,16,16);assert(count==1)
+    advance(51);subscriptions.healthHeartRate(120);assert(count==2)
+    init(15,0);subscriptions.systemStatusBattery(19);advance(0);check(2,16,16);assert(count==1)
+    init(16,0);subscriptions.healthMiscSevenDaysVitalityValue(5);advance(0);check(2,8,8);assert(count==1)
+    init(23,30);advance(0);clicks(1);check(2,13,13);assert(count==1)
+    timeAt(3,0,10);advance(0);clicks(1);advance(10);subscriptions.healthHeartRate(120);assert(count==1)
+    -- Only accelerometer delivery advances these tests. No simulated clock
+    -- ticks between OFF and ON. No foreground painting in a dark callback.
+    local xyz={x=0,y=0,z=1}
+    local function feed(seconds)
+        for i=1,seconds do
+            now=now+1
+            motion(nil,0,xyz)
+            motion(nil,0,{xyz,xyz})
+        end
+    end
+    local function sleep()
+        ScreenStateChangedCB("ON","OFF")
+        assert(rate==5 and motion)
+    end
+    local function wake()
+        ScreenStateChangedCB("OFF","ON")
+        assert(rate==50 and motion)
+    end
+    for _,slot in ipairs({{8,30,4},{9,0},{11,0},{11,11,17},{12,0,9},{13,0},{14,0,10},
+        {15,0},{17,0},{17,30,11},{19,0},{23,30,12}}) do
+        for _,delay in ipairs({0,1,28,60,61,1800}) do
+            init(slot[1],slot[2]);now=now-10
+            sleep();feed(9);assert(count==0);feed(1);assert(count==1)
+            -- 08:30 → 09:00, 11:00 → 11:11 and 17:00 → 17:30.
+            local expectedCount=delay==1800 and (slot[1]==8 or (slot[2]==0 and (slot[1]==11 or slot[1]==17))) and 2 or 1
+            feed(delay);check(2,0,0);assert(count==expectedCount)
+            wake()
+            if delay<=60 then
+                local name=slot[3] and "p2_"..slot[3] or "drink2"
+                frame(name);clicks(1);frame(name);advance(3);wake();shake();advance(2);frame(name)
+                advance(1);check(2,0,0)
+            elseif delay==61 then check(2,0,0) end
+            assert(count==expectedCount)
+            cycle();assert(rate==50)
+        end
+    end
+    init(8,0);sleep();feed(1800);assert(count==1);feed(28);wake();check(2,4,4)
+    advance(6);sleep();feed(1766);assert(count==2);wake();frame("drink2")
+    init(23,59);sleep();now=now+8*3600+30*60+54;feed(6);assert(count==1);wake();check(3,4,4)
+    init(10,0);sleep();subscriptions.healthStepCount(10000);feed(5);assert(count==1)
+    wake();check(2,18,18);cycle();advance(2);check(2,0,0);assert(count==1)
+    for _,case in ipairs({{"systemStatusBattery",19,16},{"healthMiscSevenDaysVitalityValue",20,8},
+                         {"healthHeartRate",120,6},{"healthHeartRate",53,7}}) do
+        init(16,0);sleep();subscriptions[case[1]](case[2]);feed(5)
+        assert(count==1);wake();check(2,case[3],case[3]);assert(count==1)
+    end
+    init(16,0);sleep();subscriptions.healthStepCount(42);feed(5)
+    subscriptions.healthStepCount(66);feed(1);wake();check(2,3,3);assert(count==0)
+    init(2,0);sleep();subscriptions.healthHeartRate(116);feed(5);assert(count==0);wake()
+    init(9,0);sleep();subscriptions.systemStatusDisturb(1);feed(10);wake();frame("drink2");assert(count==0)
+    init(9,0);subscriptions.systemStatusDisturb(1);ScreenStateChangedCB("ON","OFF")
+    assert(not motion);wake();frame("drink2");assert(count==0)
+    count=0;reload(2,9,0);ScreenStateChangedCB("ON","OFF");assert(not motion);wake();assert(count==0)
+    init(9,0);sleep();ScreenStateChangedCB("OFF","AOD");assert(not motion);advance(62);wake();assert(count==0)
+    init(9,0);subscriptions.AppAlarmHour(9);subscriptions.AppAlarmMinute(0)
+    sleep();feed(5);wake();check(2,5,5);assert(count==0)
+    init(9,0);rejectRate=5;ScreenStateChangedCB("ON","OFF");assert(not motion)
+    rejectRate=nil;wake();frame("drink2");assert(count==1)
+    init(9,0);sleep();local old=motion;now=now+4;motion(nil,1,xyz);motion(nil,0,{});assert(count==0)
+    wake();old(nil,0,xyz);assert(count==1)
+    init(9,0);nested=true;sleep();feed(3);nested=false;advance(1);frame("drink2");assert(count==1 and rate==50)
+    init(9,0);failed=true;sleep();feed(5);wake();frame("drink2");assert(count==1)
+    print("PASS: dark deliveries, 12 slots x 6 wake delays, two consecutive reminders, DND, rate failure, midnight and nested wake")
+    init(9,0);failed=true;advance(0);frame("drink2");timeAt(2,12,0);advance(0);check(2,9,9)
+    assert(count==1 and not badArgs)
+    package.preload.vibrator=nil
+    package.loaded.vibrator=nil
+    print("PASS: B haptic, 12 daily slots, 60s limit, DND, alarms, sleep, replay, missed slots and driver failure")
+end
 io.open=realOpen
 math.random=random
 local n = 0
@@ -950,9 +1112,10 @@ assert(n==253,tostring(n))
 checkImage(base.."s5_6.rle",192,280)
 print("PASS: 18 events per day, 139 pairs, 15 combo variants, no reroll or extension after tap 3")
 print("PASS: 6 hydration windows, priority, screen off/on, expiry, rollover and missed reminders")
-print("PASS: 10s expiry, gestures, schedules, cooldowns, sleep, battery, 10k, 1440 times, 31 days")
+print("PASS: 6s automatic and 10s manual, gestures, schedules, cooldowns, sleep, battery, 10k, 1440 times, 31 days")
 print("PASS: 7 weekly goals, 0–7 marks, 4 endings, local week rollover, storage failures, birthdays, holidays, weather, Valentine's replay")
-print("PASS: fixed weekend Lunar New Year cards, double tap, 10s hold and Sunday ending")
+print("PASS: fixed festival cards, 6s first appearance, 10s double-tap replay and Sunday ending")
+print("PASS: 08:30 to 23:30 schedules, 60s expiry, passive-only late replies until 06:00, rolling steps and batched motion")
 print("PASS: 60-minute expiry, 2-hour holidays, 7-tap diagnostics, isolated 5-tap storage probe")
 print("PASS: direct diagnostics on all 7 days, no intermediate weather, anniversary, probe or sensor card")
 if arg[1]=="--files" then print("PASS: 254 RLE dimensions (253 triggered + 1 reserved)") end

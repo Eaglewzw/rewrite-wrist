@@ -117,7 +117,7 @@ local function remember()
     return true
 end
 local untilTime, current = 0, 0
--- Event 22 is a quiet hydration reminder. Gestures and alarms can interrupt it.
+-- Event 22 is a low-priority hydration reminder. Gestures and alarms can interrupt it.
 local recent, priority = {}, {6,5,3,2,4,3,3,1,2,2,2,2,6,6,6,2,3,3,7,5,8,1}
 local shown, taps, logoTaps = {}, 0, 0
 local tapStart, logoStart, logoLast = 0, 0, 0
@@ -132,14 +132,53 @@ local function normal()
     badge:add_flag(lvgl.FLAG.HIDDEN)
     portrait:set {src = source("p"..day.."_0")}
 end
-local displaySeconds = 10
+local autoSeconds, tapSeconds, alarmGrace = 6, 10, 30
+local wakeWindow=60
+local waiting,holdUntil,calling,screenLater=nil,0,false,nil
+local nextPrompt=0 -- three seconds of normal dial between queued notices
+-- Mi Band 9: the wearer verified the options-table form ("B" in AlertCheck).
+-- Keep this optional: a missing driver or rejected call must not hide a card.
+local motorOK,motor=pcall(require,"vibrator")
+if not motorOK or type(motor)~="table" then motor=vibrator end
+local shortPulse,disturb,lastPulse
+if type(motor)=="table" and type(motor.start)=="function" and type(motor.type)=="table" then
+    local kind=motor.type.KEY_BOARD or motor.type.WATCH_FACE
+    if type(kind)=="number" and kind>0 then shortPulse=kind end
+end
+pcall(dataman.subscribe,"systemStatusDisturb",root,function(_,raw)
+    if raw==0 then disturb=false
+    elseif raw==256 or raw==1 then disturb=true
+    else disturb=nil end
+end)
+local function night(now)
+    local h=tonumber(os.date("%H",now))
+    return h<6 or (h==23 and tonumber(os.date("%M",now))>=30)
+end
+-- Both display states share one motor gate. An unknown DND value is silent.
+local function canBuzz(now,bedtime)
+    if calling or not shortPulse or disturb~=false then return false end
+    if lastPulse and now>=lastPulse and now-lastPulse<wakeWindow then return false end
+    return bedtime or not night(now)
+end
+local function buzz(now,bedtime)
+    if not canBuzz(now,bedtime) then return false end
+    lastPulse=now
+    calling=true
+    local ok,accepted=pcall(motor.start,{type=shortPulse,["repeat"]=false})
+    calling=false
+    if not ok or accepted==false then shortPulse=nil; return false end
+    return true
+end
 -- 19 is the storage check. 20 is a temporary hint, ending or seasonal card.
-local function card(name,overlay,isProbe)
-    current,untilTime = isProbe and 19 or 20, os.time()+displaySeconds
-    if overlay then
+local function card(name,mode)
+    local automatic=mode=="auto" or mode=="drink"
+    current=mode=="probe" and 19 or mode=="drink" and 22 or 20
+    untilTime=os.time()+(automatic and autoSeconds or tapSeconds)
+    if automatic then nextPrompt=untilTime+3 end
+    if mode=="goal" or mode=="probe" then
         portrait:set {src=source("p"..day.."_0")}
         -- The root clips the six padded goal labels to one 192 px column.
-        if isProbe then
+        if mode=="probe" then
             badge:set {src=source(name), x=10, w=172}
         else
             badge:set {src=source(name), x=(1-day)*192, w=6*192}
@@ -149,6 +188,7 @@ local function card(name,overlay,isProbe)
         badge:add_flag(lvgl.FLAG.HIDDEN)
         portrait:set {src=source(name)}
     end
+    if mode=="drink" and not waiting then buzz(os.time()) end
 end
 local function ending()
     pendingEnding=false
@@ -172,11 +212,12 @@ local function react(event, cooldown, upgrade)
     local now = os.time()
     -- Only the first tap starts the five-second gate. A burst upgrades once.
     local key = (event==13 or event==14) and 1 or event
+    if key~=1 and now<holdUntil then return false end
     if not upgrade and recent[key] and now>=recent[key] and now - recent[key] < cooldown then return false end
-    if now < untilTime and current ~= event and
-        (priority[current] > priority[event] or (key~=1 and priority[current]==priority[event])) then return false end
+    if key~=1 and now<untilTime and priority[current]>=priority[event] then return false end
     if not upgrade then recent[key]=now end
-    untilTime, current = now+displaySeconds, event
+    untilTime, current = now+(key==1 and tapSeconds or autoSeconds), event
+    if key~=1 then nextPrompt=untilTime+3 end
     -- All reaction frames include their own captions. The Sunday alarm has
     -- the same pose as a shake but a separate, precomposited asset.
     local options = day==7 and sundayFrames[event] or event
@@ -184,10 +225,16 @@ local function react(event, cooldown, upgrade)
     local frame = chooseFrame(options,now)
     badge:add_flag(lvgl.FLAG.HIDDEN)
     portrait:set {src = source("p"..day.."_"..frame)}
+    if event==5 then
+        -- A scheduled alarm already has its own system haptic.
+        lastPulse=now
+    elseif (event==6 or event==7) and not waiting then
+        buzz(now)
+    end
     return true
 end
-local steps, walkedAt, battery, milestone
-local heartZone, energy = 0, nil
+local walkTimes, walkCounts, pendingWalk, battery, milestone
+local heartZone, energy, darkHeart, heartAt = 0, nil
 local alarmHour, alarmMinute, targetMinute
 local hasStepProgress, fallbackAt
 local today, lastTick, lastMinute, birthday, holiday, springWeekend
@@ -205,8 +252,8 @@ end
 local birthdays={["0502"]=1,["0726"]=2,["0824"]=3,["0217"]=4,["0618"]=5,["1223"]=6}
 -- Lunar New Year, 2025 through 2040 inclusive. No recurrence guess beyond it.
 local newYear={129,217,206,126,213,203,123,211,131,219,208,128,215,204,124,212}
-local function showHoliday(now)
-    card("s"..day.."_"..holiday)
+local function showHoliday(now,mode)
+    card("s"..day.."_"..holiday,mode)
     holidayAt=now
 end
 local function dateKey(now)
@@ -237,8 +284,12 @@ local function changeDay(d,now,date,conflict)
     holidayAt=nil
     clearWeather()
     day, ready, recent = d, true, {}
-    steps, walkedAt, shown, milestone, taps, logoTaps = nil, nil, {}, false, 0, 0
+    walkTimes, walkCounts, pendingWalk, nextPrompt = {}, {}, nil, 0
+    shown, milestone, taps, logoTaps = {}, false, 0, 0
+    -- The local day can roll over before the next dateWeek notification.
+    if waiting and waiting.date==date then shown[waiting.key]=true end
     heartZone, energy, targetMinute = 0, nil, nil
+    darkHeart,heartAt,holdUntil=nil,nil,0
     hasStepProgress, fallbackAt, fridayTap, pendingEnding = false, nil, nil, false
     previewWeather = 0
     weekday:set {src = source("label"..day)}
@@ -281,11 +332,17 @@ portrait:add_flag(lvgl.FLAG.EVENT_BUBBLE)
 portrait:onevent(lvgl.EVENT.SHORT_CLICKED, function()
     local now=os.time()
     if not active or not checkDate(now) then return end
+    -- Some builds forward the touch that just woke the screen.
+    if holdUntil==now+autoSeconds then return end
     logoTaps,fridayTap=0,nil
     if current==21 then normal(); return end
     if taps==0 or now<tapStart or now-tapStart>=3 then
         taps=0
-        if react(tonumber(os.date("%H",now))<6 and 13 or 1,5) then
+        local late=night(now)
+        if react(late and 13 or 1,5) then
+            -- A first tap just after 23:30 can precede the first clock tick.
+            -- Do not follow a personal reply with a duplicate bedtime prompt.
+            if late and tonumber(os.date("%H",now))==23 then shown[12]=true end
             taps,tapStart=1,now
             if day==4 or day==7 then
                 if remember() and day==7 then pendingEnding=true end
@@ -314,7 +371,7 @@ weekday:onevent(lvgl.EVENT.SHORT_CLICKED,function()
             fridayTap=nil
         else fridayTap=now end
     end
-    card("goals",true)
+    card("goals","goal")
 end)
 
 -- Opt-in, local-only persistence check, separate from the weekly snapshots.
@@ -421,7 +478,7 @@ local function finishLogo(now)
         card("s7_4")
     elseif count==5 then
         local ok,status=pcall(probe)
-        card("probe"..(ok and status or 4),true,true)
+        card("probe"..(ok and status or 4),"probe")
     end
 end
 logo:add_flag(lvgl.FLAG.CLICKABLE)
@@ -473,8 +530,33 @@ end)
 listen("healthStandCount",0,24,function(n)
     if day==6 and n>=6 then remember() end
 end)
+-- One sample per second at most. After a device step reset, begin afresh.
+local function walkSample(n,now)
+    local last=#walkTimes
+    if last>0 and (n<walkCounts[last] or now<walkTimes[last] or now-walkTimes[last]>60) then
+        walkTimes,walkCounts,pendingWalk={},{},nil
+    elseif last>0 and now-walkTimes[1]>60 then
+        -- Compact bounded history without requiring the optional table library.
+        local keep=0
+        for j=1,last do
+            if now-walkTimes[j]<=60 then
+                keep=keep+1
+                walkTimes[keep],walkCounts[keep]=walkTimes[j],walkCounts[j]
+            end
+        end
+        for j=keep+1,last do walkTimes[j],walkCounts[j]=nil,nil end
+    end
+    local i=#walkTimes
+    if i==0 or walkTimes[i]~=now then i=i+1 end
+    walkTimes[i],walkCounts[i]=now,n
+    if i>1 and n-walkCounts[1]>=cfg.steps then
+        walkTimes,walkCounts={now},{n}
+        return true
+    end
+    return false
+end
 listen("healthStepCount",0,99999,function(n,now)
-    local walked = steps and now>walkedAt and now-walkedAt<=60 and n-steps>=cfg.steps
+    local walked=walkSample(n,now)
     if day==2 and walked then remember() end
     if day==3 and not hasStepProgress and marked(memories,3)==0 then
         if n<10000 then fallbackAt=nil
@@ -482,21 +564,21 @@ listen("healthStepCount",0,99999,function(n,now)
     end
     if day==6 and n>=3000 then remember() end
     if n>=10000 and not shown[18] then
-        milestone=true
-        steps,walkedAt=n,now
+        milestone,pendingWalk=true,nil
         return
     end
-    if not steps or n<steps or now<walkedAt or now-walkedAt>60 then
-        steps, walkedAt=n,now
-    elseif n-steps>=cfg.steps then
-        if now>walkedAt then react(3,90) end
-        steps, walkedAt=n,now
+    if walked and (not recent[3] or now<recent[3] or now-recent[3]>=90) then
+        pendingWalk=nil
+        if not react(3,90) then pendingWalk=now end
     end
 end)
-listen("healthHeartRate",20,250,function(n)
+listen("healthHeartRate",20,250,function(n,now)
     local zone = n>=cfg.fast and 6 or n<=cfg.slow and 7 or 0
+    darkHeart=nil
     if zone==0 then
         if n>cfg.slow+4 and n<cfg.fast-4 then heartZone=0 end
+    elseif not active and zone~=heartZone then
+        darkHeart,heartAt=zone,now
     elseif zone~=heartZone and react(zone,300) then heartZone=zone end
 end)
 listen("healthMiscSevenDaysVitalityValue",0,1000,function(n) energy=n end)
@@ -531,25 +613,44 @@ end
 -- The two alarm channels describe a scheduled time, not an alarm-ringing event.
 listen("AppAlarmHour",0,23,function(n) alarmHour=n end)
 listen("AppAlarmMinute",0,59,function(n) alarmMinute=n end)
--- Half-open local-time windows. The midnight response requires a tap.
-local schedule={{360,600,4},{690,780,9},{840,900,10},{1020,1140,11},{1260,1440,12}}
+-- Local minute and event ID. No sleep reminder is scheduled after midnight.
+-- One shared local-time lookup. Hydration keys are 30 + hour.
+local schedule={[510]=4,[540]=39,[660]=41,[671]=17,[720]=9,[780]=43,
+    [840]=10,[900]=45,[1020]=47,[1050]=11,[1140]=49,[1410]=12}
+local function due(minute,used)
+    local key=schedule[minute]
+    if key and not used[key] then return key end
+end
+local function freshHeart(now)
+    return darkHeart and now>=heartAt and now-heartAt<wakeWindow and
+        (not recent[darkHeart] or now-recent[darkHeart]>=300) and darkHeart
+end
 local function once(event,cooldown)
     if not shown[event] and react(event,cooldown or 0) then
         shown[event]=true
+        buzz(os.time(),event==12)
         return true
     end
 end
+local resume
 local function tick()
-    if not active or not ready then return end
+    if calling then return end
+    if screenLater then
+        local state=screenLater
+        screenLater=nil
+        resume(state)
+        return
+    end
+    if not active then return end
     local now=os.time()
     local hour=tonumber(os.date("%H",now))
     local minute=hour*60+tonumber(os.date("%M",now))
     -- A week can pass while this face is suspended, with no change in weekday.
-    if not lastTick or now<lastTick or now-lastTick>60 or minute<lastMinute then
+    if not ready or not lastTick or now<lastTick or now-lastTick>60 or minute<lastMinute then
         if not checkDate(now) then return end
     end
     if (weatherAt and now<weatherAt) or (temperatureAt and now<temperatureAt)
-        or (lastTick and now<lastTick) then clearWeather() end
+        or (lastTick and now<lastTick) then clearWeather(); nextPrompt=0;holdUntil=0;lastPulse=nil end
     lastTick,lastMinute=now,minute
     if day==1 and hour>=6 and hour<10 then remember() end
     if day==3 and fallbackAt and now>=fallbackAt then
@@ -563,54 +664,109 @@ local function tick()
     if current==21 and now<untilTime then drawDiagnostics(now); return end
     if current~=0 and now>=untilTime then normal() end
     if current==0 and pendingEnding then ending(); return end
-    if not targetMinute or minute<targetMinute or minute>targetMinute+1 then
+    if now<holdUntil then return end
+    if not targetMinute or shown[100+targetMinute] or minute<targetMinute or minute>=targetMinute+alarmGrace then
         if alarmHour and alarmMinute then targetMinute=alarmHour*60+alarmMinute end
     end
-    if not shown[5] and targetMinute and minute>=targetMinute and minute<=targetMinute+1 then
-        if once(5,120) then shown[4]=true end
+    if targetMinute and not shown[100+targetMinute] and minute>=targetMinute and minute<targetMinute+alarmGrace then
+        if react(5,0) then shown[100+targetMinute]=true end
         return
     end
     if current~=0 then return end
-    if minute==11*60+11 and once(17) then return end
-    if battery and battery>0 and battery<cfg.battery and once(16) then return end
     if milestone and once(18) then milestone=false; return end
+    if freshHeart(now) and react(darkHeart,300) then heartZone,darkHeart=darkHeart,nil;return end
+    if pendingWalk then
+        local at=pendingWalk
+        pendingWalk=nil
+        if now>=at and now-at<60 and react(3,90) then return end
+    end
+    if now<nextPrompt then return end
+    if battery and battery>0 and battery<cfg.battery and once(16) then return end
+    local slot=due(minute,shown)
+    if slot and slot>30 then
+        shown[slot]=true
+        card("drink"..day,"drink")
+        return
+    end
+    if slot and once(slot) then return end
     if birthday then
-        card("s"..birthday.."_4")
+        card("s"..birthday.."_4","auto")
         birthday=nil
         return
     end
     if holiday and (not holidayAt or now-holidayAt>=7200) then
-        showHoliday(now)
+        showHoliday(now,"auto")
         return
     end
     local scene=weatherEvent(now)
     if scene and not shown[20+scene] then
         shown[20+scene]=true
-        card("s"..day.."_"..scene)
+        card("s"..day.."_"..scene,"auto")
         return
     end
-    for _,slot in ipairs(schedule) do
-        if minute>=slot[1] and minute<slot[2] and once(slot[3],3600) then return end
-    end
     if energy and energy<cfg.energy and hour>=12 and hour<21 and once(8,3600) then return end
-    -- One per visible half-hour window. Never catch up missed slots or wake
-    -- the screen. The daily shown table also survives a screen off/on cycle.
-    if hour>=9 and hour<=19 and hour%2==1 and minute%60<30 and not shown[30+hour] then
-        shown[30+hour]=true
-        card("drink"..day)
-        current=22
-    end
 end
 dataman.subscribe("timeSecond", root, tick)
 
--- Optional accelerometer, enabled only while the face is visible. Normalize
--- against gravity so devices reporting g and m/s^2 use the same thresholds.
+-- Keep one sensor subscription. OFF uses the same 5 Hz stream as the
+-- successful single-pulse trial. Never render or touch storage in this path.
+local dark,rate,changing
+local function offSample(now)
+    local s=dark
+    if not s or changing or calling or screenLater or rate~=5 or now==s.last then return end
+    if now<s.last then dark=nil;return end
+    local gap=now-s.last
+    s.last=now
+    if gap>2 or now-s.off<2 or disturb~=false or not shortPulse then return end
+    if waiting and now>=waiting.at and now-waiting.at<=wakeWindow then return end
+    -- Limit local calendar conversions to one per minute, not five per second.
+    local bucket=math.floor(now/60)
+    if s.bucket~=bucket then
+        s.bucket=bucket
+        s.minute=tonumber(os.date("%H",now))*60+tonumber(os.date("%M",now))
+        local date=dateKey(now)
+        if date~=s.date then s.date=date; s.used={} end
+    end
+    if not s.date or s.minute<360 or s.minute>1410 then return end
+    if alarmHour and alarmMinute and s.minute==alarmHour*60+alarmMinute then return end
+    local same=s.date==today
+    local used=same and shown or s.used
+    local key=due(s.minute,used)
+    if same and s.minute<1410 then
+        if milestone and not used[18] then key=18
+        elseif freshHeart(now) then key=darkHeart
+        elseif battery and battery>0 and battery<cfg.battery and not used[16] then key=16
+        elseif not key and energy and energy<cfg.energy and s.minute>=720 and s.minute<1260 and not used[8] then key=8 end
+    end
+    if not key then return end
+    -- A synchronous motor callback must see a reservation, never another pulse.
+    waiting={at=now,key=key,date=s.date}
+    if not buzz(now,key==12) then waiting=nil; return end
+    used[key]=true
+    if key==18 then milestone=false
+    elseif key==6 or key==7 then heartZone,darkHeart,recent[key]=key,nil,now end
+end
+
+local function deliver(now)
+    local r=waiting
+    if not r then return end
+    if r.date==today then
+        local key=r.key
+        shown[key]=true
+        if now>=r.at and now-r.at<=wakeWindow then
+            if key>30 then card("drink"..day,"drink")
+            else react(key,0) end
+            holdUntil=now+autoSeconds
+        end
+    end
+    waiting=nil
+end
+-- Only the foreground interprets movement. Normalize against gravity so
+-- devices reporting g and m/s^2 use the same thresholds.
 local ok,topic=pcall(require,"topic")
 local sensor, gravity, last, pulse, age, quiet
-local function accel(_,status,v)
-    if not active or status~=0 or not v then return end
-    local a=v[1]
-    if not a or not a.x or not a.y or not a.z then return end
+local function sampleAccel(a)
+    if type(a)~="table" or type(a.x)~="number" or type(a.y)~="number" or type(a.z)~="number" then return end
     local m=math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z)
     if not gravity then
         if m>0 then gravity,last,pulse,age,quiet=m,m,0,0,0 end
@@ -630,35 +786,78 @@ local function accel(_,status,v)
         end
     end
 end
-local function enable()
-    if not cfg.shake or not ok or not topic or sensor then return end
-    gravity=nil
-    pcall(function()
-        sensor=topic.subscribe("sensor_accel",0,accel)
-        if sensor then sensor:frequency(50) end
-    end)
+local function accel(_,status,v)
+    if changing or calling or screenLater or status~=0 or type(v)~="table" then return end
+    if not active then
+        local a=v.x and v or v[1]
+        if type(a)=="table" and type(a.x)=="number" and type(a.y)=="number" and type(a.z)=="number" then
+            offSample(os.time())
+        end
+        return
+    end
+    if v.x~=nil then sampleAccel(v); return end
+    for i=1,#v do sampleAccel(v[i]) end
 end
-function ScreenStateChangedCB(pre,now,reason)
-    active=now=="ON"
+local function setRate(hz)
+    if not ok or not topic or changing or rate==hz then return end
+    changing=true
+    gravity=nil
+    if hz then
+        local good,ret=pcall(function()
+            if not sensor then
+                local h
+                h=topic.subscribe("sensor_accel",0,function(...)
+                    if h and h==sensor then accel(...) end
+                end)
+                sensor=h
+            end
+            return sensor:frequency(hz)
+        end)
+        if good and ret~=false then rate=hz; changing=false; return end
+    end
+    rate=nil
+    if sensor then
+        local good,ret=pcall(function() return sensor:unsubscribe() end)
+        if good and ret~=false then sensor=nil end
+    end
+    changing=false
+end
+resume=function(state)
+    active=state=="ON"
     if active then
         local resumed=os.time()
+        dark=nil
         if checkDate(resumed) then
             -- Let the next batch of progress and Bluetooth notifications
             -- arrive before using an expired fallback or pre-sleep weather.
             if fallbackAt and fallbackAt<=resumed then fallbackAt=resumed+1 end
             if weatherDelay then weatherDelay=resumed+1 end
             if retry and resumed>=retry.at then refreshMemory(retry.commit,retry.attempt) end
+            deliver(resumed)
         end
-        enable()
+        if cfg.shake then setRate(50) end
         tick()
     else
+        holdUntil=0
         taps,logoTaps,fridayTap=0,0,nil
         weatherDelay=weather and 0 or nil
-        if sensor then pcall(function() sensor:unsubscribe() end); sensor=nil end
+        if state=="OFF" and shortPulse and disturb==false and sensor then
+            local now=os.time()
+            dark=dark or {off=now,last=now}
+            setRate(5)
+        else
+            dark=nil
+            setRate(nil)
+        end
         if current~=0 then normal() end
     end
 end
-enable()
+function ScreenStateChangedCB(pre,state,reason)
+    if calling then screenLater=state; return end
+    screenLater=nil
+    resume(state)
+end
+if cfg.shake then setRate(50) end
 
 local function clockDigit(topic, x)
     local digit = image("hours0", x, 40, 31, 58)

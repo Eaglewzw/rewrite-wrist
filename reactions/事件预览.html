@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>腕上七日 · Rewrite Wrist v0.5.3</title>
+<title>腕上七日 · Rewrite Wrist v0.5.4</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -57,6 +57,17 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
 #tray svg{grid-row:span 2}
 #tray [aria-pressed=true] svg,#seasons [aria-pressed=true] svg{background:white}
 #tray small,#goal small,#storage{font-weight:400;font-size:12px;color:#514b5a}
+#tray small{display:flex;gap:5px;align-items:center;white-space:nowrap}
+#tray small b{font-size:11px;border-radius:5px;padding:1px 4px;color:#236456;background:#dbf6ec}
+#tray [data-mode="点击"] b{color:#5a4182;background:#eee7ff}
+#tray [aria-pressed=true] b{background:#ffffffc9;color:var(--ink)}
+#playback{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:16px;font-size:13px}
+#upcoming{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+#upcoming:before{content:"";width:8px;height:8px;background:var(--tone);border:1px solid var(--ink);border-radius:50%}
+#demo{padding:6px 12px;display:flex;align-items:center;gap:7px;border-radius:20px;font-size:13px;white-space:nowrap}
+#demo:before{content:"";border:5px solid transparent;border-right:0;border-left:8px solid currentColor}
+#demo[aria-pressed=true]:before{border:0;width:9px;height:9px;border-radius:1px;background:currentColor}
+#playback:not([hidden])+#note{margin-top:10px}
 #tray [data-variants]{position:relative}
 #tray [data-variants]::after{content:attr(data-variants);position:absolute;right:10px;top:10px;
   font:bold 11px/18px Arial;color:#563c78;text-align:center;min-width:26px;border-radius:9px;background:var(--soft)}
@@ -83,10 +94,11 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
 #count{font-weight:bold;color:var(--ink);margin-right:10px;background:linear-gradient(transparent 58%,var(--soft) 58%)}
 @media(max-width:900px) and (min-width:701px){
   main{grid-template-columns:minmax(234px,330px) minmax(395px,438px);gap:28px;padding:32px 18px}
-  #tray button{padding:11px;column-gap:9px}
+  #tray button{padding:10px;column-gap:8px}
+  #tray small{font-size:11px;gap:3px}
 }
 @media(max-width:700px){
-  main{width:min(100%,480px);padding:20px 14px;grid-template-columns:1fr 42%;gap:12px 10px;grid-template-areas:"head head" "name name" "nav nav" "groups groups" "face tray" "note note"}
+  main{width:min(100%,480px);padding:20px 14px;grid-template-columns:1fr 42%;gap:12px 10px;grid-template-areas:"head head" "name name" "nav nav" "groups groups" "face tray" "playback playback" "note note"}
   #tabs{grid-area:groups;margin:0;gap:6px}
   #more{width:68px;gap:4px}
   section{display:contents}
@@ -98,10 +110,18 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
   #face{position:absolute;transform:scale(.71)}
   .orbit{width:105%}
   #tray{grid-area:tray;grid-template-columns:1fr;gap:10px}
-  #tray button{padding:0 8px;height:51px;border-radius:14px;font-size:14px;column-gap:7px}
-  #tray small{display:none}
+  #tray button{padding:6px 8px;height:55px;border-radius:14px;font-size:14px;gap:2px 7px}
+  #tray svg{grid-row:span 2}
+  #tray small{font-size:11px;gap:3px}
+  #tray small span{display:none}
+  #tray small:after{content:attr(data-duration)}
+  #tray .timed small span{display:inline}
+  #tray .timed small:after{display:none}
+  #playback{grid-area:playback;margin:0;font-size:12px}
+  #playback:not([hidden])+#note{margin-top:0}
+  #demo{padding:6px 9px;font-size:12px}
   #tray [data-variants]::after{top:1px;right:3px;min-width:21px;font-size:10px;line-height:14px}
-  #tray svg,#seasons svg{grid-row:auto;width:27px;height:27px;padding:4px}
+  #tray svg,#seasons svg{width:27px;height:27px;padding:4px}
   #week,#seasons{grid-area:tray;height:370px;grid-template-columns:1fr}
   #seasons{gap:8px}
   #seasons button:nth-child(n){grid-column:auto;flex-direction:row;justify-content:flex-start;font-size:14px;border-radius:14px;padding:0 8px;gap:7px}
@@ -141,7 +161,7 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
   </div>
 </div>
 <section>
-  <header>REWRITE WRIST · 0.5.3 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.3" download>下载表盘 ↓</a></header>
+  <header>REWRITE WRIST · 0.5.4 <a href="https://github.com/Eaglewzw/rewrite-wrist/raw/refs/heads/main/reactions/output/RewriteReact.face?v=0.5.4" download>下载表盘 ↓</a></header>
   <h1><span id="name"></span><span id="latin" lang="en"></span></h1>
   <nav aria-label="选择星期"></nav>
   <div id="tabs">
@@ -166,13 +186,14 @@ nav button[data-lit]:after{content:"";position:absolute;right:1px;top:-3px;width
     <div id="storage"><span id="saved"><span id="where"></span><span id="expiry"></span></span><button id="reset">重置本周</button></div>
   </div>
   <div id="seasons" role="group" aria-label="模拟天气与节日" hidden></div>
+  <div id="playback"><span id="upcoming"></span><button id="demo" aria-pressed="false" title="按时间顺序演示一天的提醒，使用模拟数据">自动演示</button></div>
   <p id="note" aria-live="polite"><span id="count"></span><span id="tip"></span></p>
 </section>
 </main>
 <script>
 const $=s=>document.querySelector(s),face=$('#face'),tap=$('#tap'),tray=$('#tray'),nav=$('nav')
 const names=['天王寺瑚太朗','神户小鸟','凤千早','千里朱音','中津静流','此花露西娅','篝'],days='一二三四五六日',colors=['#ffb77f','#94e7c0','#ff966e','#ffaeb5','#ffde80','#a9baff','#d8b5ff']
-const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.3')
+const asset=s=>'assets/'+s+'.png'+(location.protocol==='file:'?'':'?v=0.5.4')
 if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)) $('header a').href='output/RewriteReact.face'
 let day=0
 function layer(x,y,s){
@@ -186,9 +207,9 @@ function previewDate(){
  t.setDate(t.getDate()+day-((t.getDay()+6)%7))
  return t
 }
+let sampleMinute=null
 function clock(){const t=previewDate()
- const sample=events[selected]?.[3]
- if(sample)t.setHours(...sample)
+ if(sampleMinute!=null)t.setHours(Math.floor(sampleMinute/60),sampleMinute%60)
  const nums=[t.getHours(),t.getMinutes(),t.getMonth()+1,t.getDate()].map(n=>String(n).padStart(2,'0')).join('')
  digits.forEach((im,i)=>{const u=asset((i<4?'hours':'month')+nums[i]);if(im.getAttribute('src')!==u)im.src=u})}
 const badge=layer(10,350)
@@ -197,23 +218,23 @@ const stamp=$('#stamp'),score=$('#score'),seasons=$('#seasons')
 const sundayFrames=[[2,"A01","A05"],3,"W03","W10",3,4,5,["W02","A02"],"B08","W07","W09","B01",["P13","A03"],"R04",["R05","S05"],"A06",1,["R06","D06"]]
 const events=[
  ['轻点人物','打个招呼','切换星期，看看谁也在等你。'],
- ['晃动手腕','两次明显晃动','亮屏时连续晃两下手腕，看看谁被吓了一跳。'],
- ['走路','60 秒内增加 20 步','一分钟内走满 20 步，角色就会为你打气。'],
- ['早晨见面','06:00–09:59','早上 6 点到 10 点，第一次亮屏时向你问好。',[8,12]],
- ['闹钟到点','按闹钟计划时间','到预定时间就回应，系统闹钟可能会遮住表盘。'],
+ ['晃动手腕','连续晃两下','手环亮屏时连续晃两下手腕，角色会自动回应。'],
+ ['走路','60 秒内走 20 步','手环检测到一分钟内走满 20 步，角色就会为你打气。'],
+ ['早晨见面','08:30','早上八点半，今天的角色来向你问好。',[8,30]],
+ ['闹钟到点','跟随闹钟','按手环收到的闹钟计划时间提醒，系统闹钟可能会遮住表盘。'],
  ['心率较快','示例 120 次/分','最近一次读数达到 110 次/分时触发。'],
  ['心率较慢','示例 50 次/分','最近一次读数不超过 55 次/分时触发。'],
  ['元气值较低','示例 7 天累计 18','12:00 至 20:59，近 7 天元气值不到 30 时触发。'],
- ['午饭时间','11:30–12:59','午饭时间第一次看表，看看今天谁带了便当。',[12,15]],
- ['午后小憩','14:00–14:59','下午两点到三点，找个树荫歇一会儿。',[14,20]],
- ['放学回家','17:00–18:59','傍晚五点到七点，挑个人一起走回家。',[17,40]],
- ['晚安','21:00–23:59','晚上九点到午夜，第一次看表会收到晚安问候。',[22,30]],
- ['深夜轻点','00:00–05:59','午夜到早上六点，轻点人物才会收到这句悄悄话。',[2,8]],
- ['连续点击','3 秒内点人物 3 下','第 3 下随机触发一次，继续点不会换图或延长时间。'],
- ['电量偏低','剩余电量 1–19%','亮屏时电量低于 20%，表盘每天提醒一次。'],
- ['许愿时刻','11:11 限定','在 11:11 这一分钟看表，跟今天的角色许个愿。',[11,11]],
- ['万步达成','今天走了 10,000 步','当天步数首次达到一万步，收下一句专属祝贺。'],
- ['喝水提醒','白天每 2 小时','每天 9、11、13、15、17、19 点后的半小时内，表盘亮屏且空闲时提醒一次，显示 10 秒。错过不补发。',[15,0]]
+ ['午饭时间','12:00','中午十二点，看看今天谁带了便当。',[12,0]],
+ ['午后小憩','14:00','下午两点，找个树荫歇一会儿。',[14,0]],
+ ['放学回家','17:30','傍晚五点半，今天谁陪你一起回家？',[17,30]],
+ ['晚安','23:30','今晚只主动说一次晚安。再轻点人物，听听深夜的悄悄话。',[23,30]],
+ ['深夜轻点','23:30–05:59','23:30 到次日 06:00，轻点人物才会收到提醒你早睡的悄悄话。',[2,8]],
+ ['连续点击','3 秒内点 3 下','第 3 下随机触发一次，继续点不会换图或延长时间。'],
+ ['电量偏低','剩余电量 1–19%','手环电量低于 20%，每天提醒一次。'],
+ ['许愿时刻','11:11','上午 11:11，跟今天的角色许个愿。',[11,11]],
+ ['万步达成','累计 10,000 步','手环当天首次读到一万步时，收下一句专属祝贺。'],
+ ['喝水提醒','白天每 2 小时','9、11、13、15、17、19 点喝水。手环轻震后 60 秒内抬腕，亮屏起显示约 6 秒。',[15,0]]
 ]
 // Public events share the existing numbered art slots with the .face packer.
 // Keep each pose paired with its original caption, including Sunday variants.
@@ -249,6 +270,22 @@ const icons=[
  'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0C19 10 14 6 12 2ZM8.5 14a3.5 3.5 0 0 0 3.5 3.5'
 ]
 const groups=[[0,13,1,2,16,17],[3,8,9,10,11,12],[4,5,6,7,14,15]]
+const manual=new Set([0,12,13])
+const secondsFor=i=>manual.has(i)?10:6
+const minuteOf=t=>t.getHours()*60+t.getMinutes()
+const hhmm=m=>[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')
+const atNight=m=>m>=1410||m<360
+const sampleFor=i=>events[i]?.[3]?events[i][3][0]*60+events[i][3][1]:null
+// A slot is consumed only when its card is actually visible. The clock is
+// local. Scheduled cards never use a button's artificial sample time.
+const timetable=[3,15,8,9,10,11].map(i=>[sampleFor(i),i])
+for(let hour=9;hour<=19;hour+=2)timetable.push([hour*60,17])
+timetable.sort((a,b)=>a[0]-b[0])
+const shownSlots=new Set()
+let slotDate='',showing=false,nextPrompt=0
+const demoButton=$('#demo'),upcoming=$('#upcoming')
+const demoPlan=[[510,3],[540,17],[600,1],[615,2],[671,15],[720,8],[840,9],[1050,10],[1110,16],[1410,11]]
+let demoIndex=-1,demoTimer,nightDemo=false
 const tasks=[
  ['早起','06:00–09:59 亮屏'],
  ['散步','60 秒内走 20 步'],
@@ -336,6 +373,7 @@ function progress(trial){
 function switchPanel(name){
  panel=name
  const extra=name!=='tray'
+ $('#playback').hidden=extra
  $('#groups').hidden=extra
  $('#extras').hidden=!extra
  $('#more').textContent=extra?'返回':'更多'
@@ -368,10 +406,11 @@ function resetGestures(){
 function intro(){
  if(panel==='week')return ['本周好回忆','切换星期模拟每日任务。拖动光点数试播结局，不会改变本周记录。']
  if(panel==='seasons')return ['天气与节日','单点顶部 Key，约 3 秒后切换天气。3 秒内连点七下直接查看联动诊断。网页使用模拟数据。']
+ if(demoIndex>=0)return ['自动演示',nightDemo?'现在是模拟深夜。轻点人物听一句悄悄话，或结束演示返回实时时钟。':'正在模拟一天的生活，提醒之间会短暂回到表盘。']
  return ['互动预览',[
-  '轻点人物打招呼，3 秒内连点 3 下试试随机回应。点「更多」体验好回忆、天气和节日。',
-  '选择一个时段，表盘会模拟当时的时间。深夜问候只在轻点时出现。',
-  '选择一项模拟数据，看看角色会怎样回应。'
+  '自动提醒停留 6 秒，点击互动停留 10 秒。网页按本地时间提醒，运动数据可点「自动演示」模拟。',
+  '手环轻震后 60 秒内抬腕看提醒。23:30 主动说一次晚安，之后轻点人物才会提醒你早点睡。',
+  '手环根据数据自动提醒。网页使用示例数据，点任一项可预览 6 秒。'
  ][group]]
 }
 const diagnosticLayers=[]
@@ -383,13 +422,16 @@ function closeDiagnostics(){
 }
 // All reactions share a single expiry timer, including captions baked into new portraits.
 function display(title,tip,frame){
- const {picture='p'+(day+1)+'_0',caption,event=-1,index=0,scene=-1,trial}=frame??{}
+ const {picture='p'+(day+1)+'_0',caption,event=-1,index=0,scene=-1,trial,minute=null,automatic=false}=frame??{}
  clearTimeout(timer)
  if(diagnosticLayers.length)tap.setAttribute('aria-label','和角色打招呼')
  for(const item of diagnosticLayers.splice(0))item.remove()
  selected=event
  occasion=scene
+ showing=!!frame
+ sampleMinute=minute??(demoIndex>=0?demoPlan[demoIndex]?.[0]:null)
  clock()
+ updateStatus()
  progress(trial)
  $('#portrait').src=asset(picture)
  badge.hidden=!caption
@@ -403,24 +445,100 @@ function display(title,tip,frame){
    else delete b.dataset.variants
  })
  Array.from(seasons.children).forEach((b,k)=>b.setAttribute('aria-pressed',scene===k))
- if(frame)timer=setTimeout(function expire(){
+ if(frame&&!frame.hold)timer=setTimeout(function expire(){
   if(keyClicks){timer=setTimeout(expire,200);return}
   if(!rollover()&&pendingEnding)playEnding()
-  else show()
- },10000)
+  else {
+   show()
+   if(demoIndex>=0)demoTimer=setTimeout(advanceDemo,3000)
+  }
+ },(automatic?6:10)*1000)
 }
-function show(i=-1,browse=false,earned=false){
+function show(i=-1,browse=false,earned=false,minute=sampleFor(i),live=false){
  if(i<0)return display(...intro())
  const repeat=browse&&selected===i
- if(panel==='tray'&&!groups[group].includes(i))category(groups.findIndex(g=>g.includes(i)))
+ if(!live&&panel==='tray'&&!groups[group].includes(i))category(groups.findIndex(g=>g.includes(i)))
  const choices=poses[day][i]
  const index=repeat ? (choices.findIndex(c=>asset(c.picture)===$('#portrait').getAttribute('src'))+1)%choices.length : Math.floor(Math.random()*choices.length)
  let tip=events[i][2]
  if(pendingEnding)tip='周日光点已点亮。等这次互动结束，就能看到本周结局。'
  else if(earned)tip='周四光点已点亮。表盘底部的七枚光点从左到右对应周一到周日。'
  else if(choices.length>1)tip+=' 再点预览按钮可逐张查看。'
- display(events[i][0],tip,{event:i,index,...choices[index]})
+ display(events[i][0],tip,{event:i,index,minute,automatic:!manual.has(i),...choices[index]})
 }
+function updateStatus(){
+ const now=minuteOf(new Date())
+ const [at,event]=timetable.find(([m])=>m>now)||timetable[0]
+ let text=(at<=now?'明天 ':'下一次 ')+hhmm(at)+' · '+events[event][0]
+ if(selected>=0)text=(manual.has(selected)?'点击互动':'自动提醒')+' · '+secondsFor(selected)+' 秒'
+ if(demoIndex>=0)text=nightDemo?'模拟 23:40 · 等你轻点':
+   showing?'模拟 '+hhmm(demoPlan[demoIndex][0])+' · '+(demoIndex+1)+' / '+demoPlan.length:'模拟中 · 间隔 3 秒'
+ if(upcoming.textContent!==text)upcoming.textContent=text
+}
+function updateSlots(t){
+ const date=t.toDateString()
+ if(slotDate!==date){slotDate=date;shownSlots.clear();nextPrompt=0}
+}
+function liveTick(){
+ const t=new Date(),now=minuteOf(t)
+ updateSlots(t)
+ if(document.hidden||demoIndex>=0)return
+ if(rollover())show()
+ clock()
+ updateStatus()
+ if(panel!=='tray'||showing||keyClicks||pendingEnding||Date.now()<nextPrompt)return
+ // Without a physical pulse the preview uses the scheduled minute.
+ for(let k=timetable.length-1;k>=0;k--){
+  const [m,i]=timetable[k]
+  if(now!==m||shownSlots.has(m))continue
+  shownSlots.add(m)
+  nextPrompt=Date.now()+9000
+  show(i,false,false,null,true)
+  return
+ }
+}
+// The tour models step counts and wrist movement without claiming access
+// to watch sensors. It never records simulated tasks or consumes real slots.
+function advanceDemo(){
+ if(document.hidden||keyClicks||demoIndex<0)return stopDemo()
+ if(++demoIndex===demoPlan.length){
+  nightDemo=true
+  demoButton.textContent='结束演示'
+  display(...intro(),{minute:1420,hold:true})
+  demoTimer=setTimeout(()=>{stopDemo();show()},30000)
+  return
+ }
+ const [m,i]=demoPlan[demoIndex]
+ show(i,false,false,m)
+}
+function stopDemo(){
+ clearTimeout(demoTimer)
+ demoIndex=-1
+ nightDemo=false
+ demoButton.textContent='自动演示'
+ demoButton.setAttribute('aria-pressed','false')
+ updateStatus()
+}
+function startDemo(index=0){
+ resetGestures()
+ switchPanel('tray')
+ demoButton.setAttribute('aria-pressed','true')
+ demoButton.textContent='停止演示'
+ demoIndex=index
+ const [m,i]=demoPlan[index]
+ show(i,false,false,m)
+}
+demoButton.onclick=()=>{
+ if(demoIndex>=0){stopDemo();show()}
+ else startDemo()
+}
+document.addEventListener('click',e=>{
+ if(demoIndex>=0&&e.target.closest('button')&&!demoButton.contains(e.target)){
+  const waiting=nightDemo
+  stopDemo()
+  if(waiting&&!tap.contains(e.target))show()
+ }
+},true)
 const springNotes=[
  '瑚太朗穿上红唐装，趁你没留神，塞来一个压岁红包。',
  '小鸟穿上绣花绿袄，捧来一枝报春的红梅。',
@@ -502,7 +620,7 @@ function select(d){
  resetGestures()
  setDay(d)
  if(occasion>=0)showOccasion(occasion)
- else show(selected)
+ else show(selected,false,false,sampleMinute)
 }
 function eventButton(title,icon){
  const b=document.createElement('button')
@@ -513,7 +631,14 @@ function eventButton(title,icon){
 events.forEach(([t,h],i)=>{
  const b=eventButton(t,icons[i])
  const hint=document.createElement('small')
- hint.textContent=h
+ b.dataset.mode=manual.has(i)?'点击':'自动'
+ b.classList.toggle('timed',i!==12&&i!==17&&sampleFor(i)!=null)
+ b.title=b.dataset.mode+' · '+secondsFor(i)+' 秒 · '+h
+ hint.dataset.duration=secondsFor(i)+' 秒'
+ const mode=document.createElement('b'),description=document.createElement('span')
+ mode.textContent=b.dataset.mode
+ description.textContent=h
+ hint.append(mode,description)
  b.append(hint)
  b.onclick=()=>{resetGestures();show(i,true)}
  tray.append(b)
@@ -594,7 +719,12 @@ function finishKey(){
   showOccasion(count===4?3:(weather+1)%3)
  }
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetKey();clicks=0}})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  resetKey();clicks=0
+  if(demoIndex>=0){stopDemo();show()}
+ }else liveTick()
+})
 $('#key').onclick=()=>{
  rollover()
  const now=Date.now()
@@ -619,9 +749,14 @@ tap.onclick=()=>{
  stampStart=-Infinity
  const now=Math.floor(Date.now()/1000)
  if(now-start>=5||now<start){
+   const t=new Date(),m=minuteOf(t)
+   const simulatedNight=sampleMinute!=null&&atNight(sampleMinute)
+   const late=simulatedNight||atNight(m)
+   updateSlots(t)
+   if(m>=1410)shownSlots.add(1410)
    const earned=(day===3||day===6)&&collect()
    if(earned&&day===6)pendingEnding=true
-   start=now;clicks=1;show(new Date().getHours()<6?12:0,false,earned)
+   start=now;clicks=1;show(late?12:0,false,earned,simulatedNight?sampleMinute:null)
  }else if(clicks>0&&clicks<3&&now-start<3){
    clicks++
    if(clicks===2){
@@ -640,8 +775,11 @@ fromHash()
 if(initialPanel==='seasons'&&params.get('scene')==='spring')showOccasion(5)
 if(initialPanel==='seasons'&&params.get('scene')==='valentine')showOccasion(6)
 if(initialPanel==='seasons'&&params.get('scene')==='diagnostics')showDiagnostics()
-window.addEventListener('hashchange',()=>{if(location.hash!=='#'+keys[day]) fromHash()})
-setInterval(()=>{if(rollover())show();else clock()},1000)
+window.addEventListener('hashchange',()=>{if(location.hash!=='#'+keys[day]){stopDemo();fromHash()}})
+if(params.get('demo')==='night'&&panel==='tray')startDemo(demoPlan.length-1)
+else if(params.get('demo')==='day'&&panel==='tray')startDemo()
+else liveTick()
+setInterval(liveTick,1000)
 </script>
 </body>
 </html>

@@ -47,7 +47,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
      assert.equal(await page.locator('#portrait').getAttribute('src'),pool[0])
      assert(!captions.has(pool[0]))
      captions.add(pool[0])
-     await page.clock.fastForward(9999);await status(i)
+     await page.clock.fastForward(5999);await status(i)
      await page.clock.fastForward(1);await status(-1)
      continue
     }
@@ -71,7 +71,9 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
     }
     const line=await caption()
     const still=await portrait()
-    await page.clock.fastForward(9999)
+    const clicked=[0,12,13].includes(i)
+    assert.equal(await page.locator('#tray button').nth(i).getAttribute('data-mode'),clicked?'点击':'自动')
+    await page.clock.fastForward(clicked?9999:5999)
     await status(i)
     assert.equal(await portrait(),still)
     assert.equal(await caption(),line)
@@ -138,7 +140,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await page.goto(url+'?panel=week#fri')
  assert(await page.locator('#week').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周五')
- await page.goto(url+'?v=0.5.3&panel=seasons#tue')
+ await page.goto(url+'?v=0.5.4&panel=seasons#tue')
  assert(await page.locator('#seasons').isVisible())
  assert.equal(await page.locator('nav [aria-pressed=true]').textContent(),'周二')
  // The overlay should use the selected weekday and consume the exit tap.
@@ -337,6 +339,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  // Check each prefix in every tab, portrait variant, goal and ending.
  // Include the previous panel and preview cursor as well as image URLs.
  await page.goto(url+'?keys=all#sun')
+ await ready()
  const direct=await page.evaluate(async()=>{
   let count=0
   const variants=new Set()
@@ -382,6 +385,7 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  assert.deepEqual(direct,[233,139])
  await ready()
  await page.goto(url+'?keys=expiry#sun')
+ await ready()
  await group(0);await click(0);await ready()
  const held=await portrait()
  await page.clock.fastForward(9500)
@@ -398,9 +402,56 @@ const {chromium}=require('../../.local/node_modules/playwright-core'), {pathToFi
  await press('key');await choose(2);await page.clock.fastForward(4000)
  await frame('p3_0')
  assert(await page.locator('#tray').isVisible())
+ // No button presses for fixed times. Check both sides of the boundaries
+ // and the real clock during a catch-up instead of the preview sample time.
+ const setLocal=(h,m,s=0)=>page.clock.setSystemTime(new Date(2026,11,15,h,m,s))
+ const timeShown=()=>page.evaluate(()=>digits.slice(0,4).map(im=>im.src.slice(-5,-4)).join(''))
+ await setLocal(8,29,59)
+ await page.goto(url+'?test=live#tue')
+ await status(-1)
+ const slots=[[8,30,3],[9,0,17],[11,0,17],[11,11,15],[12,0,8],[13,0,17],
+  [14,0,9],[15,0,17],[17,0,17],[17,30,10],[19,0,17],[23,30,11]]
+ for(const [hour,minute,i] of slots){
+  await setLocal(hour,minute,-1);await page.clock.runFor(1000)
+  await status(i);await page.clock.runFor(5999);await status(i)
+  await page.clock.runFor(1);await status(-1)
+  await page.clock.runFor(4000);await status(-1)
+ }
+ await touch(1);await status(12);assert.equal(await timeShown(),'2330')
+ await page.clock.runFor(9999);await status(12);await page.clock.runFor(1);await status(-1)
+ await setLocal(23,59,59);await page.clock.runFor(2000);await status(-1)
+ await touch(1);await status(12);assert.equal(await timeShown(),'0000')
+ await setLocal(5,59,59);await page.goto(url+'?test=night#tue')
+ await status(-1);await page.clock.runFor(1000);await touch(1);await status(0)
+ await setLocal(12,0,59);await page.goto(url+'?test=catch-up#tue')
+ await status(8);assert.equal(await timeShown(),'1200')
+ await setLocal(12,1);await page.goto(url+'?test=skip#tue');await status(-1)
+ await setLocal(11,11);await page.goto(url+'?test=priority#tue')
+ await status(15);await page.clock.runFor(6000);await status(-1)
+ await page.clock.runFor(3000);await status(-1);assert.equal(await timeShown(),'1111')
+ await setLocal(17,29,58);await page.goto(url+'?test=manual#tue')
+ await touch(1);await page.clock.runFor(9000);await status(0)
+ await page.clock.runFor(2000);await status(10)
+ await setLocal(10,0);await page.goto(url+'?test=tour#tue');await press('demo')
+ for(const i of [3,17,1,2,15,8,9,10,16,11]){
+  await status(i);await page.clock.runFor(5999);await status(i)
+  const shown=await timeShown()
+  await page.clock.runFor(1);await status(-1);assert.equal(await timeShown(),shown)
+  await page.clock.runFor(3000)
+ }
+ await status(-1);await lights(0);assert.equal(await timeShown(),'2340')
+ await touch(1);await status(12);await page.clock.runFor(10000);await status(-1)
+ await press('demo');await status(3);await press('demo');await status(-1)
+ await page.clock.runFor(12000);await status(-1)
+ await page.goto(url+'?demo=night#tue');await ready();await status(11)
+ assert.equal(await portrait(),'assets/p2_12.png')
+ assert.equal(await page.evaluate(()=>!badge.hidden&&badge.getAttribute('src')),'assets/e2_12.png')
+ await page.clock.runFor(1000);await touch(1);await status(12)
+ await page.clock.runFor(9999);await status(12);await page.clock.runFor(1);await status(-1)
+ console.log('PASS: automatic local time, 60-second window, 23:30 to 06:00, idle gaps, tour and tap override')
  assert.deepStrictEqual(errors,[])
  console.log('PASS: 233 direct seven-tap diagnostic paths, delayed single tap, held frame, cancelled tap and trailing taps')
- console.log('PASS: 18 events on 7 days, all 139 pairs, locked combos, 10s expiry, cooldown, midnight, 7 viewport widths')
+ console.log('PASS: 18 events on 7 days, all 139 pairs, locked combos, 6s/10s expiry, cooldown, midnight, 7 viewport widths')
  console.log('PASS: 7 memory tasks, 8 scores, 4 endings, 49 weather and holiday cards, fixed Lunar New Year scenes and gesture replay, 8 responsive widths, reset and storage fallback')
  }finally{await browser.close()}
 })()
